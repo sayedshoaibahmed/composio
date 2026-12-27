@@ -12,12 +12,12 @@
 | R4 Requirements and nuances | guides | Fact-checked for the five library apps | VERIFIED |
 | R5 Agent or human | steps, copied brief | Browser; brief not run end to end in a coding agent | VERIFIED as shown |
 | R6 Next step, blockers | `components/guide-client.tsx` | Ticked steps, progress survived | VERIFIED |
-| R7 Live agent, shareable link | `lib/engine.ts`, `lib/pipeline.ts` | Live runs below | VERIFIED with the CLI engine. The API engine ran only against a stand-in server |
+| R7 Live agent, shareable link | `lib/engine.ts`, `lib/pipeline.ts` | Live runs below | VERIFIED with the CLI engine locally and Gemini on the public site. The Anthropic API engine ran only against a stand-in server |
 | R8 Varied apps | `data/guides/` | No review, questionnaire, product-dependent, audit, marketplace | VERIFIED |
 | R9 Attempted setup | `lib/verify.ts` | Requests to portals, authorize and token endpoints | VERIFIED within that limit; no app was registered |
 | R10 Tested, sourced, uncertain | labels, `/evidence` | Browser | VERIFIED |
 | R11 Sample checked | below | Three independent fact-checkers | VERIFIED |
-| R12 Link, repository, README | README | Every page of https://composio-dusky-nine.vercel.app requested signed out; search by name and by URL | VERIFIED. Researching new apps is off on the public site |
+| R12 Link, repository, README | README | Every page of https://composio-dusky-nine.vercel.app requested signed out; search by name and by URL | VERIFIED |
 | R13 No credentials | whole repository | Pattern scan | VERIFIED |
 
 ## Live runs
@@ -62,6 +62,8 @@ Five complete or partial runs with a real key, each read against the provider's 
 
 After the fixes Calendly was rerun: 140 seconds, 12 of 15 quotes found, the other three labelled. The Zoom fix is covered by a test using the real quote; Zoom itself was not rerun.
 
+On the public site, Pipedrive finished in 46 seconds with 12 of 12 quotes found and was saved to Redis. Read against Pipedrive's pages, the private app route, token lifetimes, single callback and public approval rule were right. It missed a notice that reviews currently take longer.
+
 ## Defects found and fixed
 
 | Found by | Problem | Fix |
@@ -87,7 +89,7 @@ After the fixes Calendly was rerun: 140 seconds, 12 of 15 quotes found, the othe
 
 ## Not verified
 
-- The Anthropic API with a real key, Redis with a real database, and live research on a deployed site.
+- The Anthropic API with a real key.
 - Registering an app, passing a review, or connecting an account.
 - Whether a guide's work estimate matches what a developer experiences.
 - Safari, Firefox and screen readers.

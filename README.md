@@ -4,7 +4,7 @@ Look up an app your users want to connect. Get a guide that says how hard it is 
 
 **Live link:** https://composio-dusky-nine.vercel.app
 
-The public site has five fact-checked guides and four guides the agent wrote in live runs (Xero, Klaviyo, Jobber, Hacker News). **Researching a new app is off there**, because no API key is set. It works locally: follow [Run it](#run-it).
+The public site has five fact-checked guides and the guides the agent wrote in live runs. **Type any other app to watch the agent research it**, which usually takes one to three minutes. It runs on free tiers, so it can reach a daily limit. If it does, it says so, and every existing guide still opens.
 
 ## Run it
 
@@ -34,7 +34,7 @@ npm run toolkits              # refresh Composio's list of 1,089 OAuth toolkits
 ## What to try
 
 1. Compare **GitHub** (no review documented), **QuickBooks** (questionnaire before any live company), **LinkedIn** (depends on the product), **Gmail** (review and yearly security assessment) and **Slack** (selling requires Marketplace approval).
-2. Running locally, type an app that is not there. Expect about three minutes.
+2. Type an app that is not there. Expect one to three minutes.
 3. On a guide, use **Copy brief for your agent** and paste it into a coding agent. It gets the steps it can do and stops at the ones that need you.
 
 ## Key decisions
@@ -52,7 +52,7 @@ More in [docs/architecture.md](docs/architecture.md). What was tested, corrected
 | Engine | Cost | Search and page reading | Tried for real? |
 |---|---|---|---|
 | Claude CLI | Claude plan, local only | Claude's own tools | Yes, all sample guides |
-| Gemini | Free tier | Tavily search, our own page reader | Yes, Calendly and Zoom in about two minutes each |
+| Gemini | Free tier | Tavily search, our own page reader | Yes. Calendly and Zoom locally, Pipedrive on the public site |
 | Anthropic API | Paid | Anthropic's server tools | Not with a real key |
 
 All three hand in the same guide format and go through the same checks. On Gemini's free tier, Google may use the prompts to improve its products. They contain only the app name and public web pages.
@@ -63,7 +63,7 @@ All three hand in the same guide format and go through the same checks. On Gemin
 - A confirmed quote proves the page says it, not that the agent understood it or that the provider still behaves that way. The five library guides had a separate fact-check. Live guides did not.
 - Some provider pages need JavaScript or block automated requests. Those facts are labelled as unreadable.
 - Work estimates are judgement.
-- The Anthropic API engine and Redis storage have not been run with real keys. The sample guides came from the CLI engine on a laptop.
+- The Anthropic API engine has not been run with a real key. The four sample guides came from the CLI engine on a laptop, and the public site uses Gemini.
 - The free Gemini engine writes shorter guides than Claude, and it runs out. The best free model allowed 20 requests a day when tried, about two guides. After that the run moves to another free model, and when all are used up it says so.
 - Live guides are public to anyone with the link and are listed on the home page.
 
