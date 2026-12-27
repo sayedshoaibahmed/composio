@@ -1,0 +1,448 @@
+{
+  "app": {
+    "name": "Hacker News",
+    "website": "https://news.ycombinator.com",
+    "description": "Y Combinator's social news and discussion site for technology and startup topics"
+  },
+  "identity": "found",
+  "oauthSupport": "no",
+  "difficulty": "blocked",
+  "headline": "Hacker News offers no OAuth app registration; you can only read public data through its open API, without connecting accounts.",
+  "approval": "none",
+  "approvalNote": "There is no OAuth app to approve, so no review can unlock account connections. The public read API documents no key, sign-up or review. This value describes that read-only route only.",
+  "timeline": {
+    "ownAccount": {
+      "handsOnMinutes": {
+        "min": 15,
+        "max": 60
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "basis": "estimated",
+      "note": "Covers reading a public profile by username through the API. An OAuth connection is not possible, even to your own account.",
+      "claimIds": [
+        "c1",
+        "c2",
+        "c5"
+      ]
+    },
+    "customers": {
+      "handsOnMinutes": {
+        "min": 60,
+        "max": 240
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "basis": "estimated",
+      "note": "Covers a username field, an optional profile-code ownership check, caching and error handling. It gives public data only. No provider wait was found for this route, and no date is published for OAuth.",
+      "claimIds": [
+        "c3",
+        "c5",
+        "c10"
+      ]
+    }
+  },
+  "prerequisites": [
+    {
+      "text": "A product that works with public data only: stories, comments, karma and profile text.",
+      "claimIds": [
+        "c1",
+        "c5",
+        "c6"
+      ]
+    },
+    {
+      "text": "Each user's exact, case-sensitive Hacker News username. Do not ask for a password.",
+      "claimIds": [
+        "c5",
+        "c11"
+      ]
+    },
+    {
+      "text": "Users must have public activity (a comment or story) to appear in the API.",
+      "claimIds": [
+        "c6"
+      ]
+    },
+    {
+      "text": "No developer account, paid plan or business identity is mentioned in the API documentation.",
+      "claimIds": [
+        "c13"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "stage": "own_account",
+      "title": "Decide whether public, read-only data is enough",
+      "actor": "together",
+      "why": "An agent can list the features; a human decides the product scope.",
+      "detail": "Sort each planned feature into two lists. Possible: read stories, comments, rankings, karma, the 'about' text and a user's public submissions. Not possible through the official API: posting, commenting, voting, or reading private account data. There is no OAuth form, so there is nowhere to enter https://backend.composio.dev/api/v3/toolkits/auth/callback or your own callback.",
+      "doneWhen": "You have a written feature list with no item that needs account login or write access.",
+      "link": "https://www.ycombinator.com/blog/hacker-news-api",
+      "claimIds": [
+        "c2",
+        "c3",
+        "c13"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Call the public API without credentials",
+      "actor": "agent",
+      "why": "No login, key or legal form is described for these requests.",
+      "detail": "Send GET https://hacker-news.firebaseio.com/v0/topstories.json, then GET https://hacker-news.firebaseio.com/v0/item/8863.json. Send no Authorization header.",
+      "doneWhen": "The first call returns a list of item IDs and the second returns a JSON item.",
+      "link": "https://github.com/HackerNews/API",
+      "claimIds": [
+        "c1",
+        "c4",
+        "c13"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Read your own public profile",
+      "actor": "agent",
+      "why": "The agent only needs the username, not a login.",
+      "detail": "Send GET https://hacker-news.firebaseio.com/v0/user/USERNAME.json with the exact letter case. Read the fields id, created, karma, about and submitted. Fetch each ID in submitted through /v0/item/ID.json.",
+      "doneWhen": "The JSON shows your username and karma. If the result is null, check the letter case and that the account has public activity.",
+      "link": "https://github.com/HackerNews/API",
+      "claimIds": [
+        "c5",
+        "c6",
+        "c7"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Replace the Connect button with a username field",
+      "actor": "agent",
+      "why": "This is interface and code work in your own product.",
+      "detail": "Label the field 'Hacker News username (public data only)'. Look it up through /v0/user/. Store the returned id. Do not collect passwords or session cookies.",
+      "doneWhen": "Entering a valid username shows that user's public karma, and an unknown name shows a clear error.",
+      "link": null,
+      "claimIds": [
+        "c5",
+        "c6",
+        "c11"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Add an ownership check if you need one",
+      "actor": "together",
+      "why": "An agent builds the check; each user must sign in to Hacker News and edit their own profile.",
+      "detail": "Generate a random, single-use code. Ask the user to paste it into the 'about' field of their profile and save. Poll /v0/user/USERNAME.json until 'about' contains the code, then let them remove it. This proves control of the profile. It gives you no token and no extra access.",
+      "doneWhen": "Your app marks a test user as verified only after the code appears in 'about'.",
+      "link": "https://www.ory.com/how-to-build-login-with-hacker-news/",
+      "claimIds": [
+        "c10"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Keep all writing in the user's hands",
+      "actor": "together",
+      "why": "An agent can prepare a link; the user must write and submit on the site.",
+      "detail": "Link to https://news.ycombinator.com/item?id=ITEM_ID so users can reply themselves. Do not automate posting, generate comment text or ask for upvotes. Do not submit the site's HTML forms with a user's password.",
+      "doneWhen": "No code path in your app sends a post, comment or vote to Hacker News.",
+      "link": "https://news.ycombinator.com/newsguidelines.html",
+      "claimIds": [
+        "c8",
+        "c9",
+        "c12"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Add caching and defensive error handling",
+      "actor": "agent",
+      "why": "This is code and configuration work.",
+      "detail": "Cache items and profiles, limit parallel requests, retry with backoff, handle null results and ignore unknown fields. No rate limit is documented today, but that can change. Use the API instead of scraping pages.",
+      "doneWhen": "A repeat request is served from cache, and a null result does not crash the app.",
+      "link": "https://github.com/HackerNews/API",
+      "claimIds": [
+        "c4",
+        "c12",
+        "c14"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Ask Hacker News about OAuth plans",
+      "actor": "together",
+      "why": "An agent drafts the email; a human sends it from their own address.",
+      "detail": "Adapt the text in reviewKit and send it to api@ycombinator.com, the address the API page gives for bug reports. Do not make your launch depend on a reply.",
+      "doneWhen": "The email appears in your sent folder and your launch plan does not rely on OAuth.",
+      "link": "https://github.com/HackerNews/API",
+      "claimIds": [
+        "c3",
+        "c15"
+      ]
+    }
+  ],
+  "scopes": [],
+  "technical": {
+    "portalUrl": null,
+    "authorizeUrl": null,
+    "tokenUrl": null,
+    "redirectRules": "Not applicable. No OAuth app registration was found, so there is no redirect URI field.",
+    "tokenLifetime": "Not applicable. The public API documentation describes no access or refresh tokens.",
+    "pkce": "unknown",
+    "claimIds": [
+      "c2",
+      "c3",
+      "c13"
+    ]
+  },
+  "blockers": [
+    {
+      "symptom": "You cannot find a developer portal, client ID or client secret.",
+      "cause": "Hacker News offers no OAuth registration in its API documentation. The launch post only said OAuth might come later.",
+      "fix": "Use the public API with a username field. Do not wait for OAuth before launch.",
+      "claimIds": [
+        "c3",
+        "c13"
+      ]
+    },
+    {
+      "symptom": "Your agent needs to post, comment or vote for a user.",
+      "cause": "The official API was launched as read-only, and the site guidelines ask people not to automate posting or post generated text.",
+      "fix": "Remove the feature, or link to the item so the user can act on the site.",
+      "claimIds": [
+        "c2",
+        "c8",
+        "c9"
+      ]
+    },
+    {
+      "symptom": "A user lookup returns null or no profile.",
+      "cause": "The username has the wrong letter case, or the account has no public activity.",
+      "fix": "Ask for the exact username and explain that the account needs a public comment or story.",
+      "claimIds": [
+        "c5",
+        "c6"
+      ]
+    },
+    {
+      "symptom": "Your server's IP address is banned from news.ycombinator.com.",
+      "cause": "The site may ban addresses that request many pages quickly. The terms also prohibit scraping.",
+      "fix": "Stop fetching HTML pages and use hacker-news.firebaseio.com instead.",
+      "claimIds": [
+        "c12",
+        "c14"
+      ]
+    },
+    {
+      "symptom": "A third-party tool offers 'Login with Hacker News' or asks for the user's password.",
+      "cause": "These tools are unofficial. A profile-code check proves control only, while a password gives the tool full account access.",
+      "fix": "Use the profile-code check for identity only. Never collect passwords.",
+      "claimIds": [
+        "c10",
+        "c11"
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does Y Combinator still plan to add OAuth or write access?",
+      "howToFindOut": "Email api@ycombinator.com and watch https://github.com/HackerNews/API for changes. The only official mention found is in the API launch post."
+    },
+    {
+      "question": "Does Y Combinator restrict commercial use of data from the public API?",
+      "howToFindOut": "Have a human read https://www.ycombinator.com/legal/ in full and ask Y Combinator in writing if your product resells or republishes the data."
+    },
+    {
+      "question": "Is there an unpublished request limit on the Firebase API?",
+      "howToFindOut": "The documentation says there is no limit. Monitor error responses under your expected load, and ask api@ycombinator.com before very high-volume use."
+    }
+  ],
+  "reviewKit": "There is no review form. This is an optional enquiry to api@ycombinator.com.\n\nSubject: OAuth access for third-party Hacker News apps\n\nHello,\n\nI am [NAME] from [COMPANY]. We are building [PRODUCT], which helps users [ONE-SENTENCE PURPOSE].\n\nWe currently use only the public API at hacker-news.firebaseio.com. We do not collect Hacker News passwords, scrape pages or automate posting.\n\nOur questions:\n1. Is there any supported way for a user to authorise a third-party app to read private account data, such as [DATA NEEDED]?\n2. If not, is OAuth still planned?\n3. Is our use of the public API acceptable at about [REQUESTS PER DAY] requests per day for [COMMERCIAL / NON-COMMERCIAL] use?\n\nProduct: [URL]\nPrivacy policy: [URL]\nContact: [EMAIL]\n\nThank you,\n[NAME]",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "The official API provides public Hacker News data in near real time.",
+      "basis": "documented",
+      "sourceUrl": "https://github.com/HackerNews/API",
+      "quote": "making the public Hacker News data available in near real time"
+    },
+    {
+      "id": "c2",
+      "text": "Y Combinator described the API as read-only when it launched.",
+      "basis": "documented",
+      "sourceUrl": "https://www.ycombinator.com/blog/hacker-news-api",
+      "quote": "it’s read only"
+    },
+    {
+      "id": "c3",
+      "text": "The launch post said OAuth access to private per-user data might come later; it did not promise it.",
+      "basis": "documented",
+      "sourceUrl": "https://www.ycombinator.com/blog/hacker-news-api",
+      "quote": "may later enable access to private per-user data using OAuth"
+    },
+    {
+      "id": "c4",
+      "text": "The API documentation states that there is no rate limit at present.",
+      "basis": "documented",
+      "sourceUrl": "https://github.com/HackerNews/API",
+      "quote": "There is currently no rate limit."
+    },
+    {
+      "id": "c5",
+      "text": "Users are looked up by a case-sensitive username.",
+      "basis": "documented",
+      "sourceUrl": "https://github.com/HackerNews/API",
+      "quote": "Users are identified by case-sensitive ids"
+    },
+    {
+      "id": "c6",
+      "text": "Only users with public comments or story submissions appear in the API.",
+      "basis": "documented",
+      "sourceUrl": "https://github.com/HackerNews/API",
+      "quote": "Only users that have public activity (comments or story submissions) on the site"
+    },
+    {
+      "id": "c7",
+      "text": "A user record lists that user's stories, polls and comments.",
+      "basis": "documented",
+      "sourceUrl": "https://github.com/HackerNews/API",
+      "quote": "stories, polls and comments"
+    },
+    {
+      "id": "c8",
+      "text": "The site guidelines ask people not to automate posting.",
+      "basis": "documented",
+      "sourceUrl": "https://news.ycombinator.com/newsguidelines.html",
+      "quote": "please don't automate posting"
+    },
+    {
+      "id": "c9",
+      "text": "The site guidelines prohibit generated or AI-edited text in comments.",
+      "basis": "documented",
+      "sourceUrl": "https://news.ycombinator.com/newsguidelines.html",
+      "quote": "HN is for conversation between humans"
+    },
+    {
+      "id": "c10",
+      "text": "A third-party article by Ory describes an unofficial login that checks for a code in the user's public profile, which the user can edit.",
+      "basis": "documented",
+      "sourceUrl": "https://www.ory.com/how-to-build-login-with-hacker-news/",
+      "quote": "HN has public profile pages that users can modify at any time"
+    },
+    {
+      "id": "c11",
+      "text": "Y Combinator's terms make users responsible for keeping their password and account confidential.",
+      "basis": "documented",
+      "sourceUrl": "https://www.ycombinator.com/legal/",
+      "quote": "responsible for maintaining the confidentiality of your password and account"
+    },
+    {
+      "id": "c12",
+      "text": "Y Combinator's terms prohibit data mining, robots and scraping on the site.",
+      "basis": "documented",
+      "sourceUrl": "https://www.ycombinator.com/legal/",
+      "quote": "use any data mining, robots, scraping or similar data gathering"
+    },
+    {
+      "id": "c13",
+      "text": "The API documentation describes no OAuth, app registration, API key or write endpoint, so third parties have no official way to connect user accounts.",
+      "basis": "inferred",
+      "sourceUrl": "https://github.com/HackerNews/API",
+      "quote": null
+    },
+    {
+      "id": "c14",
+      "text": "Requesting many site pages quickly can get an IP address banned.",
+      "basis": "documented",
+      "sourceUrl": "https://news.ycombinator.com/newsfaq.html",
+      "quote": "If you request many pages quickly, your IP address might get banned."
+    },
+    {
+      "id": "c15",
+      "text": "The API page gives api@ycombinator.com as the contact for bugs.",
+      "basis": "documented",
+      "sourceUrl": "https://github.com/HackerNews/API",
+      "quote": "if you find any bugs"
+    }
+  ],
+  "slug": "hacker-news",
+  "verification": {
+    "checkedAt": "2026-12-27T08:35:11.350Z",
+    "claims": {
+      "c1": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c2": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c3": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c4": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c5": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c6": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c7": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c8": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c9": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c10": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c11": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c12": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c13": {
+        "result": "inferred",
+        "detail": "The agent's judgement, not a provider statement."
+      },
+      "c14": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c15": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      }
+    },
+    "probes": []
+  },
+  "meta": {
+    "createdAt": "2026-12-27T08:28:19.162Z",
+    "origin": "live",
+    "engine": "cli:claude-opus-5-6",
+    "durationMs": 71352,
+    "repair": null,
+    "corrections": []
+  }
+}

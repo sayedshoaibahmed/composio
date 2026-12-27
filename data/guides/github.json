@@ -1,0 +1,716 @@
+{
+  "app": {
+    "name": "GitHub",
+    "website": "https://github.com",
+    "description": "Code hosting with repositories, issues, pull requests and automation."
+  },
+  "identity": "found",
+  "oauthSupport": "yes",
+  "difficulty": "easy",
+  "headline": "Start today: GitHub documents no review. Pick a GitHub App for repository work, but expect some customers to need approval from their organisation owner.",
+  "approval": "none",
+  "approvalNote": "GitHub's documentation describes no review before other people can connect. Two things can still hold up a customer. For an OAuth App, new organisations block unapproved apps by default, so an owner must approve yours before it reaches private organisation data. For a GitHub App, someone with enough rights must install it on the organisation. Review by GitHub applies only if you list the app in GitHub Marketplace, which is optional.",
+  "timeline": {
+    "ownAccount": {
+      "handsOnMinutes": {
+        "min": 15,
+        "max": 45
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "basis": "estimated",
+      "note": "Registration is a form that gives you credentials at once. A GitHub App also has to be installed on your account.",
+      "claimIds": [
+        "c2",
+        "c3",
+        "c17"
+      ]
+    },
+    "customers": {
+      "handsOnMinutes": {
+        "min": 30,
+        "max": 120
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "basis": "estimated",
+      "note": "No wait on GitHub is documented. Each customer's organisation owner may need to approve or install the app. That wait depends on the customer.",
+      "claimIds": [
+        "c4",
+        "c7",
+        "c9",
+        "c21"
+      ]
+    }
+  },
+  "prerequisites": [
+    {
+      "text": "A GitHub account. No paid plan is mentioned as a requirement on the registration pages.",
+      "claimIds": [
+        "c2",
+        "c3"
+      ]
+    },
+    {
+      "text": "To have a company own the app: owner rights on its GitHub organisation, or GitHub App manager permission for a GitHub App.",
+      "claimIds": [
+        "c2"
+      ]
+    },
+    {
+      "text": "A homepage URL. For a GitHub App, a public repository URL or the owning account URL also works.",
+      "claimIds": []
+    },
+    {
+      "text": "A callback URL without a # fragment, and code or an auth service that can use refresh tokens.",
+      "claimIds": [
+        "c12",
+        "c14"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "stage": "own_account",
+      "title": "Choose GitHub App or OAuth App",
+      "actor": "agent",
+      "why": "An agent can compare the API calls you need with the two models. No login is needed.",
+      "detail": "Pick a GitHub App if your agent works on repositories, issues or pull requests, especially in company organisations. It has separate read and write permissions, and the customer picks the repositories. The cost is one extra action for the customer: they install the app as well as authorise it. Pick an OAuth App if you want a single consent screen and access to everything the user can reach. That needs the broad repo scope for private code, and organisations can block it. If you are unsure, pick a GitHub App. GitHub says the same.",
+      "doneWhen": "You have written down one app type and a list of the permissions or scopes it needs.",
+      "link": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "claimIds": [
+        "c1",
+        "c5",
+        "c6",
+        "c8",
+        "c10"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Open the registration form",
+      "actor": "human",
+      "why": "It needs a signed-in GitHub account.",
+      "detail": "Click your profile picture, then Settings. For an app owned by a company, click Your organizations, then Settings next to the organisation. In the left sidebar click Developer settings. Click GitHub Apps, then New GitHub App. For an OAuth App click OAuth apps, then New OAuth App. The button reads Register a new application if you have none yet.",
+      "doneWhen": "An empty registration form is on screen, under the account that should own the app.",
+      "link": "https://github.com/settings/apps",
+      "claimIds": [
+        "c2",
+        "c3"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Fill in the form and create the app",
+      "actor": "together",
+      "why": "An agent can prepare every value. A signed-in person enters them and creates the app.",
+      "detail": "GitHub App: set GitHub App name (34 characters at most, unique on GitHub) and Homepage URL. In Callback URL enter https://backend.composio.dev/api/v3/toolkits/auth/callback or your own callback. Leave Expire user authorization tokens selected. Leave Request user authorization (OAuth) during installation unselected, so sign-in always starts from your product. Deselect Active under webhooks if you do not need events. Under Permissions choose the minimum, for example Contents: Read-only, Issues: Read & write and Pull requests: Read & write. Under Where can this GitHub App be installed? select Any account if customers will use it. Click Create GitHub App. OAuth App: fill in Application name, Homepage URL and Authorization callback URL (same value), then click Register application. If you use Composio, register this v3 address here and set the same address as oauth_redirect_uri in your auth config. Do not rely on the default: Composio's GitHub page still shows the older v1 address, which works only if both places use it.",
+      "doneWhen": "The settings page of the new app opens and shows a Client ID.",
+      "link": "https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app",
+      "claimIds": [
+        "c2",
+        "c3",
+        "c4",
+        "c11",
+        "c18"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Generate a client secret and store it",
+      "actor": "human",
+      "why": "The secret is a credential. A person should create it and place it in a secret store.",
+      "detail": "On the app's settings page click Generate a new client secret and copy it at once. Use the Client ID, not the App ID; a GitHub App has both. In Composio, create a GitHub auth config with OAuth2, turn on Use your own developer credentials, paste both values, and set the redirect URI to https://backend.composio.dev/api/v3/toolkits/auth/callback. Composio also accepts a GitHub App's client ID and secret. Otherwise put them in your server's secret store.",
+      "doneWhen": "The auth config or secret store holds both the Client ID and the client secret.",
+      "link": "https://docs.composio.dev/toolkits/github",
+      "claimIds": [
+        "c18",
+        "c19"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Install the GitHub App on your account",
+      "actor": "human",
+      "why": "Installing grants access to your repositories. Skip this step for an OAuth App.",
+      "detail": "In Developer settings, GitHub Apps, click Edit next to your app, then Install App. Click Install next to your account. Choose Only select repositories, pick a test repository, and click Install. Authorising alone is not enough: the token reaches only what both the app and the user can reach.",
+      "doneWhen": "The app appears as installed on your account with the test repository selected.",
+      "link": "https://docs.github.com/en/apps/using-github-apps/installing-your-own-github-app",
+      "claimIds": [
+        "c8",
+        "c17"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Connect your own account and test a refresh",
+      "actor": "together",
+      "why": "An agent can build the request and check responses. A person signs in and clicks Authorize.",
+      "detail": "Send the browser to https://github.com/login/oauth/authorize with client_id, redirect_uri, state, code_challenge and code_challenge_method=S256. Add scope for an OAuth App only. Swap the code at https://github.com/login/oauth/access_token within 10 minutes, with the header Accept: application/json. Then call GET https://api.github.com/user and read your private test repository. Finally send grant_type=refresh_token and save the new pair, because the old pair stops working.",
+      "doneWhen": "GET /user returns your login, the private repository loads, and a refreshed token also works.",
+      "link": "https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app",
+      "claimIds": [
+        "c12",
+        "c13",
+        "c15",
+        "c16"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Make the app available to other accounts",
+      "actor": "human",
+      "why": "It changes a setting on your GitHub account.",
+      "detail": "GitHub App: if you chose Only on this account, open the app settings, click Advanced, and under Danger zone click Make public. Once other accounts have installed it, you cannot make it private again. OAuth App: the registration steps show no equivalent switch, so there should be nothing to change.",
+      "doneWhen": "https://github.com/apps/APP-NAME shows an Install button when viewed from an account outside your organisation.",
+      "link": "https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/making-a-github-app-public-or-private",
+      "claimIds": [
+        "c4",
+        "c21"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Add an install step to your product",
+      "actor": "agent",
+      "why": "This is code and copy. No GitHub login is needed.",
+      "detail": "For a GitHub App, send customers to https://github.com/apps/APP-NAME/installations/new, then start the authorise step. After sign-in, call GET /user/installations. If the list is empty, show the install link again. Composio says it does not supply this link in its own flow, so your product must show it. For an OAuth App, show a note telling the user to click Request next to their organisation.",
+      "doneWhen": "A test user who skipped installation sees a clear prompt with the install link instead of an empty repository list.",
+      "link": "https://docs.github.com/en/apps/using-github-apps/installing-a-github-app-from-a-third-party",
+      "claimIds": [
+        "c8",
+        "c9",
+        "c20"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Give organisation owners an approval message",
+      "actor": "together",
+      "why": "An agent drafts the message. The customer's organisation owner must approve or install.",
+      "detail": "GitHub App: a member without install rights clicks Request, and GitHub emails the owner. OAuth App: the user authorises first, then goes to Settings, Applications, Authorized OAuth Apps, your app, Request access, Request approval from owners. Send the owner the text in the review kit, so they know what is asked for and why.",
+      "doneWhen": "A private repository in the customer's organisation loads through the customer's connection.",
+      "link": "https://docs.github.com/en/apps/using-github-apps/requesting-a-github-app-from-your-organization-owner",
+      "claimIds": [
+        "c7",
+        "c9",
+        "c22"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Test with an outside account and organisation",
+      "actor": "together",
+      "why": "A person signs in to a second account. An agent checks the responses.",
+      "detail": "Use a GitHub account outside your organisation, plus an organisation it owns with default settings. Connect, then read one private repository that belongs to the organisation. For an OAuth App, repeat before and after owner approval. This shows you what a blocked customer sees.",
+      "doneWhen": "The outside account connects, and the private organisation repository loads after approval or installation.",
+      "link": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions",
+      "claimIds": [
+        "c7",
+        "c23"
+      ]
+    }
+  ],
+  "scopes": [
+    {
+      "name": "Contents, Issues, Pull requests (GitHub App permissions)",
+      "use": "Read code and manage issues and pull requests in chosen repositories. Set on the registration, not sent as scopes.",
+      "effect": "No review documented. The customer sees them when installing the app.",
+      "claimIds": [
+        "c6",
+        "c8"
+      ]
+    },
+    {
+      "name": "(no scope)",
+      "use": "OAuth App: read public information, including public profile and repository details.",
+      "effect": "No review documented. Smallest request.",
+      "claimIds": []
+    },
+    {
+      "name": "read:user",
+      "use": "OAuth App: read the user's profile data.",
+      "effect": "No review documented.",
+      "claimIds": []
+    },
+    {
+      "name": "public_repo",
+      "use": "OAuth App: read and write in public repositories only.",
+      "effect": "No review documented. Avoids asking for private code.",
+      "claimIds": []
+    },
+    {
+      "name": "repo",
+      "use": "OAuth App: private repositories, issues and pull requests.",
+      "effect": "No review documented, but it asks for full read and write access. Expect security questions from customers.",
+      "claimIds": [
+        "c10"
+      ]
+    },
+    {
+      "name": "read:org",
+      "use": "OAuth App: read organisation and team membership.",
+      "effect": "No review documented. Private organisation data still needs owner approval where restrictions are on.",
+      "claimIds": [
+        "c7"
+      ]
+    },
+    {
+      "name": "workflow",
+      "use": "OAuth App: add or change GitHub Actions workflow files.",
+      "effect": "No review documented. Ask only if the agent edits workflows.",
+      "claimIds": []
+    },
+    {
+      "name": "offline_access",
+      "use": "Either type: forces an expiring token and a refresh token if the app is not set up for them.",
+      "effect": "It is the only scope value a GitHub App accepts.",
+      "claimIds": [
+        "c24"
+      ]
+    }
+  ],
+  "technical": {
+    "portalUrl": "https://github.com/settings/developers",
+    "authorizeUrl": "https://github.com/login/oauth/authorize",
+    "tokenUrl": "https://github.com/login/oauth/access_token",
+    "redirectRules": "Up to 10 callback URLs per app. With wildcard matching off, the redirect_uri must match exactly. With it on, subdomains and deeper paths also match; leave it off unless you control them all. If redirect_uri is missing, GitHub uses the first callback URL. From February 1, 2027 GitHub.com rejects redirect URLs that contain a # fragment. For loopback addresses such as 127.0.0.1 the port may differ.",
+    "tokenLifetime": "Access tokens last 8 hours by default and refresh tokens 6 months. Each refresh returns a new pair and ends the old one. Apps registered from January 5, 2027 cannot turn expiry off. The authorisation code lasts 10 minutes. An OAuth App can make 2,000 token requests per hour.",
+    "pkce": "supported",
+    "claimIds": [
+      "c11",
+      "c12",
+      "c13",
+      "c14",
+      "c15",
+      "c16",
+      "c28"
+    ]
+  },
+  "blockers": [
+    {
+      "symptom": "404 Not Found for a private organisation repository that the user can open in the browser (OAuth App)",
+      "cause": "The organisation has OAuth app access restrictions on, which is the default for new organisations. GitHub does not tell the app owner that the app is blocked.",
+      "fix": "Ask the user to request access under Settings, Applications, Authorized OAuth Apps, and have an owner approve it. If the organisation has turned off app requests, the user must contact an owner directly. A GitHub App avoids OAuth app restrictions, but it must still be installed, and an organisation can limit installation to owners.",
+      "claimIds": [
+        "c5",
+        "c7",
+        "c22",
+        "c23"
+      ]
+    },
+    {
+      "symptom": "Sign-in works, but the agent sees no private repositories (GitHub App)",
+      "cause": "The user authorised the app but nobody installed it, or that repository was not selected.",
+      "fix": "Send the user to https://github.com/apps/APP-NAME/installations/new and check GET /user/installations afterwards.",
+      "claimIds": [
+        "c8",
+        "c20"
+      ]
+    },
+    {
+      "symptom": "redirect_uri_mismatch: The redirect_uri MUST match the registered callback URL for this application.",
+      "cause": "The callback sent is not registered on the app. With Composio, the auth config's oauth_redirect_uri may differ from what you entered, because its pages show more than one address.",
+      "fix": "Use one exact value in both places. For Composio, enter https://backend.composio.dev/api/v3/toolkits/auth/callback on GitHub and as oauth_redirect_uri in the auth config. You can register up to 10 callback URLs.",
+      "claimIds": [
+        "c11",
+        "c18"
+      ]
+    },
+    {
+      "symptom": "Connections fail after 8 hours, or a refresh returns bad_refresh_token",
+      "cause": "The code kept the first token, or two workers refreshed at once and one used a spent refresh token.",
+      "fix": "Save both new tokens after every refresh and let only one worker refresh a connection at a time. If the refresh token is spent or expired, send the user through sign-in again.",
+      "claimIds": [
+        "c12",
+        "c13",
+        "c14"
+      ]
+    },
+    {
+      "symptom": "Resource not accessible by integration",
+      "cause": "The GitHub App's token lacks a permission the endpoint needs.",
+      "fix": "Check the endpoint's documentation, add that permission in the app settings, and have the installation's owner accept the change.",
+      "claimIds": [
+        "c25"
+      ]
+    },
+    {
+      "symptom": "Organisation repositories are missing for a customer that uses SAML single sign-on",
+      "cause": "The user had no active SSO session when they authorised the app.",
+      "fix": "Ask the user to open https://github.com/orgs/ORGANIZATION-NAME/sso, revoke the app authorisation, and connect again.",
+      "claimIds": [
+        "c26"
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does GitHub state outright that OAuth Apps and public GitHub Apps need no review?",
+      "howToFindOut": "No page we read says so in those words. The registration steps simply contain no review. Register an app and connect an account outside your organisation to confirm."
+    },
+    {
+      "question": "Can a GitHub App reach enterprise-level resources?",
+      "howToFindOut": "GitHub's comparison page says it cannot, but its page on choosing permissions describes enterprise permissions. If you need this, open the Permissions section of the form and check the endpoint's documentation."
+    },
+    {
+      "question": "Do all the endpoints your agent needs accept a GitHub App user token?",
+      "howToFindOut": "Open each endpoint in GitHub's REST documentation and look at the token types and permissions listed for it."
+    },
+    {
+      "question": "How long do organisation owners take to approve an app?",
+      "howToFindOut": "GitHub publishes no figure, because the decision belongs to each customer. Ask your first few customers who their organisation owner is before onboarding."
+    }
+  ],
+  "reviewKit": "This is not for GitHub. Send it to a customer's organisation owner.\n\nSubject: Approve [APP NAME] for the [ORGANISATION] GitHub organisation\n\nHi [OWNER NAME],\n\n[USER NAME] would like to use [PRODUCT NAME] with repositories in [ORGANISATION]. [PRODUCT NAME] is [ONE SENTENCE ON WHAT IT DOES].\n\nWhat it asks for:\n- [PERMISSION OR SCOPE]: used to [REASON]\n- [PERMISSION OR SCOPE]: used to [REASON]\n\nIt acts as the connected user, so it cannot do more than that user can. We store [DATA STORED] for [RETENTION PERIOD]. Our privacy policy is at [URL].\n\nTo approve:\n- GitHub App: open https://github.com/apps/[APP-NAME]/installations/new, choose [ORGANISATION], select only the repositories you want to share, and click Install.\n- OAuth App: open the pending request in your organisation's third-party access settings and approve [APP NAME].\n\nYou can remove access at any time in the same place. Questions: [CONTACT EMAIL].",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "GitHub generally recommends GitHub Apps over OAuth apps.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "quote": "In general, GitHub Apps are preferred over OAuth apps"
+    },
+    {
+      "id": "c2",
+      "text": "You can register a GitHub App under a personal account or an organisation you own.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app",
+      "quote": "under your personal account or under any organization you own"
+    },
+    {
+      "id": "c3",
+      "text": "You can register an OAuth app under a personal account or an organisation you administer.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "quote": "under your personal account or under any organization you have administrative access to"
+    },
+    {
+      "id": "c4",
+      "text": "Any GitHub user can install and authorise a GitHub App that is set to public.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/making-a-github-app-public-or-private",
+      "quote": "any user on GitHub can install it and authorize it"
+    },
+    {
+      "id": "c5",
+      "text": "Organisation application policies, which can block OAuth apps, do not apply to GitHub Apps.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "quote": "GitHub Apps aren't subject to organization application policies"
+    },
+    {
+      "id": "c6",
+      "text": "A GitHub App can ask for issues and pull requests without access to code.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "quote": "separate access to issues and pull requests without accessing the actual contents"
+    },
+    {
+      "id": "c7",
+      "text": "New organisations restrict OAuth apps by default.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions",
+      "quote": "OAuth app access restrictions are enabled by default"
+    },
+    {
+      "id": "c8",
+      "text": "A GitHub App user token reaches only what both the user and the app can reach.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app",
+      "quote": "can only access resources that both the user and app can access"
+    },
+    {
+      "id": "c9",
+      "text": "If a member cannot install a GitHub App, GitHub emails the organisation owner about the request.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/using-github-apps/requesting-a-github-app-from-your-organization-owner",
+      "quote": "GitHub will send an email to the organization owner to notify them"
+    },
+    {
+      "id": "c10",
+      "text": "The repo scope gives an OAuth app full access to public and private repositories.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "quote": "Grants full access to public and private repositories including read and write access"
+    },
+    {
+      "id": "c11",
+      "text": "An app can have up to 10 callback URLs.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "quote": "You can enter up to 10 callback URLs"
+    },
+    {
+      "id": "c12",
+      "text": "The access token lasts eight hours. The refresh token lasts six months.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/refreshing-user-access-tokens",
+      "quote": "The user access token expires after eight hours, and the refresh token expires"
+    },
+    {
+      "id": "c13",
+      "text": "Using a refresh token ends both that refresh token and the old access token.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/refreshing-user-access-tokens",
+      "quote": "that refresh token and the old user access token will no longer work"
+    },
+    {
+      "id": "c14",
+      "text": "Apps registered from January 5, 2027 can only issue expiring user tokens.",
+      "basis": "documented",
+      "sourceUrl": "https://github.blog/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/",
+      "quote": "newly registered GitHub Apps and OAuth apps support only expiring user access tokens"
+    },
+    {
+      "id": "c15",
+      "text": "GitHub supports PKCE and accepts only the S256 method.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "quote": "the plain code challenge method is not supported"
+    },
+    {
+      "id": "c16",
+      "text": "The authorisation code expires after 10 minutes.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "quote": "The temporary code will expire after 10 minutes"
+    },
+    {
+      "id": "c17",
+      "text": "You install your own GitHub App on the account that owns it.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/using-github-apps/installing-your-own-github-app",
+      "quote": "You can install a GitHub App that you created on the account that owns"
+    },
+    {
+      "id": "c18",
+      "text": "Composio says the callback on GitHub must exactly match the auth config's oauth_redirect_uri field. Its GitHub page shows a v1 address.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.composio.dev/toolkits/github.md",
+      "quote": "It must exactly match the oauth_redirect_uri field in your Composio auth config"
+    },
+    {
+      "id": "c19",
+      "text": "Composio accepts the client ID and secret of your own GitHub App.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.composio.dev/toolkits/github.md",
+      "quote": "You can bring your own GitHub App by configuring its client ID and client secret"
+    },
+    {
+      "id": "c20",
+      "text": "Composio does not provide the GitHub App installation link in its connection flow.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.composio.dev/toolkits/github.md",
+      "quote": "does not currently provide the GitHub App installation link automatically during this flow"
+    },
+    {
+      "id": "c21",
+      "text": "No GitHub review is needed before outside users connect. The registration and visibility pages describe none; only Marketplace listing adds a submission.",
+      "basis": "inferred",
+      "sourceUrl": null,
+      "quote": null
+    },
+    {
+      "id": "c22",
+      "text": "Users can ask an organisation owner to approve an OAuth app.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions",
+      "quote": "Users can request owner approval for OAuth apps they'd like to use"
+    },
+    {
+      "id": "c23",
+      "text": "The owner of an OAuth app cannot see whether an organisation has blocked it.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api",
+      "quote": "App owners cannot see whether their app is blocked"
+    },
+    {
+      "id": "c24",
+      "text": "offline_access is the only scope value that works for a GitHub App.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/refreshing-user-access-tokens",
+      "quote": "The only supported value is offline_access"
+    },
+    {
+      "id": "c25",
+      "text": "Resource not accessible by integration means the token lacks permissions.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api",
+      "quote": "then your token has insufficient permissions"
+    },
+    {
+      "id": "c26",
+      "text": "Users in a SAML organisation need an active SAML session before they authorise again.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app",
+      "quote": "instruct the user to start an active SAML session for their organization"
+    },
+    {
+      "id": "c28",
+      "text": "GitHub allows 2,000 token requests per hour for an OAuth app.",
+      "basis": "documented",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/rate-limits-for-oauth-apps",
+      "quote": "OAuth apps are subject to a rate limit of 2,000 access token requests per hour"
+    }
+  ],
+  "slug": "github",
+  "verification": {
+    "checkedAt": "2026-12-27T08:35:10.675Z",
+    "claims": {
+      "c1": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c2": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c3": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c4": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c5": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c6": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c7": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c8": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c9": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c10": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c11": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c12": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c13": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c14": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c15": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c16": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c17": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c18": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c19": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c20": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c21": {
+        "result": "inferred",
+        "detail": "The agent's judgement, not a provider statement."
+      },
+      "c22": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c23": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c24": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c25": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c26": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c28": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      }
+    },
+    "probes": [
+      {
+        "name": "Developer portal",
+        "target": "https://github.com/settings/developers",
+        "outcome": "pass",
+        "detail": "The page exists and sends you to a sign-in at github.com. A human has to take over here."
+      },
+      {
+        "name": "Authorize endpoint",
+        "target": "https://github.com/login/oauth/authorize",
+        "outcome": "pass",
+        "detail": "Answered HTTP 302 for a made-up client id, and differently for a made-up address."
+      },
+      {
+        "name": "Token endpoint",
+        "target": "https://github.com/login/oauth/access_token",
+        "outcome": "inconclusive",
+        "detail": "HTTP 404. Some providers answer this way for an unknown client id, so it does not settle whether the address is right."
+      }
+    ]
+  },
+  "meta": {
+    "createdAt": "2026-12-27T08:25:26.212Z",
+    "origin": "library",
+    "engine": "claude-code-subagent:claude-opus-5-6",
+    "durationMs": null,
+    "repair": null,
+    "corrections": [
+      {
+        "date": "2026-12-27",
+        "note": "Composio's GitHub page shows an older v1 callback address, while its white-labelling guide says to register v3. The guide now says to set the same v3 address in both places. Before, it only said to compare them."
+      },
+      {
+        "date": "2026-12-27",
+        "note": "A GitHub App was described as a complete way round organisation restrictions. Organisations can also limit app installation to owners, so the fix now says that."
+      },
+      {
+        "date": "2026-12-27",
+        "note": "The limit of 2,000 token requests per hour applies to OAuth Apps only. The guide had applied it to every app."
+      }
+    ]
+  }
+}

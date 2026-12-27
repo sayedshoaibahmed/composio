@@ -1,0 +1,805 @@
+{
+  "app": {
+    "name": "QuickBooks Online (Intuit)",
+    "website": "https://quickbooks.intuit.com",
+    "description": "Cloud accounting software for small and mid-sized businesses."
+  },
+  "identity": "found",
+  "oauthSupport": "yes",
+  "difficulty": "moderate",
+  "headline": "Sandbox access works the same day, but any real company needs production keys, which unlock only after Intuit approves your App Assessment Questionnaire.",
+  "approval": "required",
+  "approvalNote": "Intuit must approve the App Assessment Questionnaire before you get production keys, even for a private app or your own live company. You cannot avoid it. You can avoid the longer App Store review by not listing: share your own connect link instead.",
+  "timeline": {
+    "ownAccount": {
+      "handsOnMinutes": {
+        "min": 30,
+        "max": 60
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "basis": "estimated",
+      "note": "This covers a sandbox company, using development keys. No review is described for this stage. Your own live QuickBooks company counts as production and falls under the next stage.",
+      "claimIds": [
+        "c1",
+        "c2",
+        "c35"
+      ]
+    },
+    "customers": {
+      "handsOnMinutes": {
+        "min": 120,
+        "max": 300
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 14
+      },
+      "basis": "estimated",
+      "note": "Intuit's sources disagree. Its help article says the result typically shows within five minutes. A July 2026 forum reply says 5 to 10 business days. Allow two weeks. Hands-on time is an estimate and includes writing the legal pages. App Store listing is optional and takes much longer.",
+      "claimIds": [
+        "c8",
+        "c9",
+        "c5",
+        "c29"
+      ]
+    }
+  },
+  "prerequisites": [
+    {
+      "text": "An Intuit Developer account and workspace, with a company name and address. A sandbox company is included.",
+      "claimIds": [
+        "c2"
+      ]
+    },
+    {
+      "text": "Public web pages for your End User License Agreement and Privacy Policy.",
+      "claimIds": [
+        "c6"
+      ]
+    },
+    {
+      "text": "A host domain, plus https pages for launch, disconnect and connect/reconnect.",
+      "claimIds": [
+        "c7"
+      ]
+    },
+    {
+      "text": "Someone authorised to answer security, legal and AI data questions for your business.",
+      "claimIds": [
+        "c4",
+        "c10",
+        "c11"
+      ]
+    },
+    {
+      "text": "No paid plan is needed to start. The Builder tier is free up to its monthly call limit.",
+      "claimIds": [
+        "c12",
+        "c13"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "stage": "own_account",
+      "title": "Create a developer account and workspace",
+      "actor": "human",
+      "why": "Signing up and accepting Intuit's developer terms need a person.",
+      "detail": "Go to developer.intuit.com and select Sign Up. Enter your company details and a workspace name. If asked who can connect to your apps, choose the option that lets external businesses connect. Do not choose Only my organization, because it shuts out your customers.",
+      "doneWhen": "My Hub > App dashboard opens, and My Hub > Sandboxes lists one US sandbox company.",
+      "link": "https://developer.intuit.com",
+      "claimIds": [
+        "c2",
+        "c25"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Create the app and pick scopes",
+      "actor": "human",
+      "why": "It needs a signed-in session. An agent can choose the scopes first.",
+      "detail": "Open My Hub > App dashboard and select the card with a +. Follow the on-screen steps and pick the accounting scope, com.intuit.quickbooks.accounting. Skip payments unless you process payments, because scopes cannot be removed later. Do not pick the AI app type: it is for the hosted MCP beta, which excludes commercial developers.",
+      "doneWhen": "The app appears on the App dashboard and opens to its own menu.",
+      "link": "https://developer.intuit.com/app/developer/dashboard",
+      "claimIds": [
+        "c33",
+        "c31",
+        "c24"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Add the development redirect URI",
+      "actor": "together",
+      "why": "An agent supplies the exact value. A person pastes it while signed in.",
+      "detail": "In the app, open Settings > Redirect URIs, stay on Development and select Add URI. Enter https://backend.composio.dev/api/v3/toolkits/auth/callback or your own callback. Use https and no IP address. http://localhost works here only. If you use Composio, set oauth_redirect_uri in its auth config to this same URL.",
+      "doneWhen": "The URI is listed under Development, character for character as your code sends it.",
+      "link": "https://developer.intuit.com/app/developer/dashboard",
+      "claimIds": [
+        "c20",
+        "c21",
+        "c22",
+        "c30"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Connect a sandbox company",
+      "actor": "together",
+      "why": "An agent can write the OAuth code. A person signs in and approves access.",
+      "detail": "Open Keys and credentials > Development, turn on Show credentials, and copy the Client ID and Client secret into your secret store. Send the user to the authorize URL with response_type=code, your scope, redirect_uri and a random state. Save the realmId that comes back. Call the API at https://sandbox-quickbooks.api.intuit.com/v3.",
+      "doneWhen": "The callback receives code and realmId, and a CompanyInfo request returns the sandbox company's name.",
+      "link": "https://developer.intuit.com/app/developer/dashboard",
+      "claimIds": [
+        "c1",
+        "c26",
+        "c27"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Build token refresh, disconnect and reconnect",
+      "actor": "agent",
+      "why": "This is code only. It can be tested against the sandbox connection.",
+      "detail": "Refresh when the one-hour access token expires. After every refresh, save the returned refresh_token over the old one. Run one refresh at a time for each company. On invalid_grant, stop and ask the user to reconnect. Call the revoke endpoint on disconnect.",
+      "doneWhen": "A forced refresh works twice in a row with the saved token, and a disconnected sandbox company can reconnect.",
+      "link": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/authentication-and-authorization/faq.html",
+      "claimIds": [
+        "c16",
+        "c17",
+        "c18",
+        "c19"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Prepare legal pages, URLs and questionnaire answers",
+      "actor": "agent",
+      "why": "An agent can draft everything. A person must check that it is true.",
+      "detail": "Publish the End User License Agreement and Privacy Policy. Prepare the launch, disconnect and connect/reconnect pages. Draft answers on data storage, past breaches and integrations. For an AI agent, write down the model provider, processing region, no-training contract, retention period, and which writes happen without user approval. Intuit bans using customer data for model training, fine-tuning, evaluation, analytics or product improvement, by you or your AI provider.",
+      "doneWhen": "Every URL loads over https without a login, and a person has approved the drafted answers.",
+      "link": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/publish-app/platform-requirements.html",
+      "claimIds": [
+        "c6",
+        "c7",
+        "c10",
+        "c11"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Fill in App Details for Production",
+      "actor": "human",
+      "why": "It needs a signed-in session and true business details.",
+      "detail": "In the app, open Keys and credentials > Production > App Details. Fill in the contact email, End User License Agreement and Privacy Policy URLs, host domain, launch URL, disconnect URL, connect/reconnect URL, up to four categories, any regulated industries, and hosting regions. Intuit estimates about 30 minutes. Also check My Hub > Account Profile.",
+      "doneWhen": "Every App Details section is complete and saved.",
+      "link": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/publish-app.html",
+      "claimIds": [
+        "c6",
+        "c7"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Submit the App Assessment Questionnaire",
+      "actor": "human",
+      "why": "The answers are statements made on behalf of your business.",
+      "detail": "Open Keys and credentials > Production > Compliance and select Start Questionnaire. Use Save often, because unsaved answers are lost. Check everything first: you can resubmit only if Intuit asks for changes. Allow about 40 minutes once you have the answers. Watch the account's email for follow-up questions.",
+      "doneWhen": "The assessment shows as approved, and the Show Credentials switch appears under Production.",
+      "link": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/publish-app.html",
+      "claimIds": [
+        "c3",
+        "c4",
+        "c8",
+        "c9"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Switch to production keys and connect a company",
+      "actor": "together",
+      "why": "An agent updates the configuration. An admin of a live company approves access.",
+      "detail": "Open Settings > Redirect URIs > Production, select Add URI and enter https://backend.composio.dev/api/v3/toolkits/auth/callback or your own callback. Copy the Production Client ID and Client secret into your app. Change the API base URL from the sandbox host to the production host, https://quickbooks.api.intuit.com/v3. If you use Composio, set oauth_redirect_uri in its auth config to this same URL.",
+      "doneWhen": "A live company outside your organisation connects, and its CompanyInfo request succeeds.",
+      "link": "https://developer.intuit.com/app/developer/dashboard",
+      "claimIds": [
+        "c22",
+        "c1",
+        "c23"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Watch API usage and choose a tier",
+      "actor": "together",
+      "why": "An agent can track usage. A person must add a payment method for a paid tier.",
+      "detail": "Open the app's Analytics tab to see Core and CorePlus calls. Reads mostly count as CorePlus. Usage is added up across the workspace. Before you reach 500,000 a month, cut polling or subscribe to Silver. Marketplace listing is a separate, optional choice. Expect an annual security review.",
+      "doneWhen": "The Analytics chart shows production calls, and you have an alert set below 500,000 CorePlus calls.",
+      "link": "https://developer.intuit.com/partners/benefits",
+      "claimIds": [
+        "c12",
+        "c13",
+        "c14",
+        "c15",
+        "c5",
+        "c28"
+      ]
+    }
+  ],
+  "scopes": [
+    {
+      "name": "com.intuit.quickbooks.accounting",
+      "use": "Read and write accounting data such as customers, invoices, bills and reports. The sensible minimal set.",
+      "effect": "No extra review found beyond the questionnaire every production app needs.",
+      "claimIds": [
+        "c33",
+        "c4"
+      ]
+    },
+    {
+      "name": "com.intuit.quickbooks.payment",
+      "use": "QuickBooks Payments API. Request it only if you process payments.",
+      "effect": "Your app is treated as Payments/Money Movement, with PCI and other added requirements.",
+      "claimIds": [
+        "c36"
+      ]
+    },
+    {
+      "name": "openid profile email",
+      "use": "Sign in with Intuit and basic user details.",
+      "effect": "No extra review found. Optional for a private app.",
+      "claimIds": []
+    }
+  ],
+  "technical": {
+    "portalUrl": "https://developer.intuit.com/app/developer/dashboard",
+    "authorizeUrl": "https://appcenter.intuit.com/connect/oauth2",
+    "tokenUrl": "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+    "redirectRules": "Must be registered and match exactly, including casing and trailing slash. https only, no IP addresses. http://localhost is allowed for Development only. Development and Production lists are separate. Do not put query parameters in the URI; use state.",
+    "tokenLifetime": "Access token: 1 hour. Refresh token: 100 days, extended on each use, with a hard limit of 5 years. Its value changes about every 24 hours, so always save the newest one.",
+    "pkce": "unknown",
+    "claimIds": [
+      "c16",
+      "c17",
+      "c18",
+      "c19",
+      "c20",
+      "c21",
+      "c22",
+      "c26",
+      "c27",
+      "c30"
+    ]
+  },
+  "blockers": [
+    {
+      "symptom": "There is no Show Credentials switch under Keys and credentials > Production.",
+      "cause": "The App Assessment Questionnaire is not submitted or not approved yet.",
+      "fix": "Open Compliance on the same page, finish the questionnaire and answer any follow-up. If it is still pending after 10 business days, open a support ticket with App assessment questionnaire as the Product.",
+      "claimIds": [
+        "c3",
+        "c9"
+      ]
+    },
+    {
+      "symptom": "invalid_grant when exchanging a code or refreshing a token",
+      "cause": "An old refresh token was used, two refreshes ran at once, the redirect URI differs, or development and production keys were mixed.",
+      "fix": "Save the newest refresh_token after every refresh and lock refreshes per company. Check the redirect URI and key set. If the token is lost or revoked, ask the user to reconnect.",
+      "claimIds": [
+        "c19",
+        "c30",
+        "c1"
+      ]
+    },
+    {
+      "symptom": "A real company cannot connect, although the sandbox works.",
+      "cause": "The app uses development keys, the user is not a company admin, the workspace is set to Only my organization, or the customer's country is not under Accepted Connections.",
+      "fix": "Use Production keys, the Production redirect URI and the production API host. Ask a company admin to connect. Check Settings > Accepted Connections and the workspace's connection setting.",
+      "claimIds": [
+        "c1",
+        "c22",
+        "c23"
+      ]
+    },
+    {
+      "symptom": "API calls start failing late in the month.",
+      "cause": "The workspace passed the Builder limit of 500,000 CorePlus calls. Further CorePlus calls are blocked until the 1st.",
+      "fix": "Replace polling with webhooks and cache reads, or subscribe to Silver. Intuit says the cap lifts within one hour of subscribing.",
+      "claimIds": [
+        "c13",
+        "c14"
+      ]
+    },
+    {
+      "symptom": "You cannot create an AI app or use the hosted QuickBooks MCP server for customers.",
+      "cause": "The beta is limited to QuickBooks customers and accountants using their own or their clients' books.",
+      "fix": "Create a normal QuickBooks Online app and call the Accounting API with the accounting scope.",
+      "claimIds": [
+        "c24"
+      ]
+    },
+    {
+      "symptom": "The questionnaire is not approved.",
+      "cause": "An answer does not meet Intuit's criteria.",
+      "fix": "Read the reasons on the app dashboard and in the account email, correct them, then resubmit or send what Intuit asks for.",
+      "claimIds": [
+        "c8"
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "How long will your questionnaire review take?",
+      "howToFindOut": "Intuit's help article says about five minutes and a forum reply says 5 to 10 business days. Submit early, then check the status under Production > Compliance."
+    },
+    {
+      "question": "Does Intuit support or require PKCE?",
+      "howToFindOut": "The OAuth guide and the discovery document do not mention it. Send code_challenge in a sandbox request, or ask in the developer forum. Keep using the client secret and state."
+    },
+    {
+      "question": "Which tier allows App Marketplace listing now?",
+      "howToFindOut": "Intuit's benefits table includes listing from Silver up. The program FAQ says Gold and Platinum in one line and Silver in another. Confirm with Intuit support before you plan a listing."
+    },
+    {
+      "question": "Can a workspace set to Only my organization be changed to allow external businesses later?",
+      "howToFindOut": "The docs do not say. Look in the workspace settings, or ask support before you create the app."
+    },
+    {
+      "question": "How strictly are AI agents that write records without approval assessed?",
+      "howToFindOut": "Intuit publishes no pass mark for unapproved writes. Require user approval for writes, or ask support before you submit."
+    }
+  ],
+  "reviewKit": "Draft answers for the App Assessment Questionnaire. The live wording may differ, so match each answer to its question and state only what is true.\n\nWhat the app does: [APP NAME] is an AI agent for [TYPE OF BUSINESS]. It connects to a customer's QuickBooks Online company to [MAIN TASK], which saves them [BENEFIT].\n\nListing: The app is private and unlisted. Customers connect from [CONNECT URL].\n\nData used: We request com.intuit.quickbooks.accounting only. We read [RECORD TYPES] and write [RECORD TYPES OR NONE].\n\nOther platforms: Connections are handled through [COMPOSIO OR NONE]. The setup instructions customers see are at [URL].\n\nAI providers: We send [DATA TYPES] to [PROVIDER], processed in [REGION]. Our contract dated [DATE] prohibits training, evaluation, analytics and product improvement on this data and limits retention to [PERIOD].\n\nAI storage: Customer data in conversation history, agent memory or logs is kept for [PERIOD] in [LOCATION], encrypted with [METHOD]. It is deleted within [PERIOD] after the customer disconnects.\n\nAgent actions: The agent [CANNOT / CAN] create, change or delete records without user approval. [LIST ACTIONS, LIMITS, LOGGING AND HOW TO UNDO THEM.]\n\nSecurity: Client secret and tokens are encrypted in [SECRET STORE]. Past breaches that required notification: [NONE OR DETAILS].\n\nLegal and support: Terms [EULA URL]. Privacy [PRIVACY URL]. Support [SUPPORT URL OR EMAIL].",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Development keys only work with sandbox companies. Production keys only work with live apps and companies.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/sandboxes/sandbox-faqs.html",
+      "quote": "The credentials in the Production section are only for live, in production apps"
+    },
+    {
+      "id": "c2",
+      "text": "A US sandbox company is created automatically with a new developer account.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/sandboxes/sandbox-faqs.html",
+      "quote": "You automatically start with a US-based sandbox when you create your developer account"
+    },
+    {
+      "id": "c3",
+      "text": "The Production Show Credentials switch stays hidden until the App Assessment Questionnaire is approved.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/publish-app.html",
+      "quote": "appears only after the App Assessment Questionnaire is approved"
+    },
+    {
+      "id": "c4",
+      "text": "Private, unlisted apps must meet the same platform requirements as listed apps.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/publish-app/platform-requirements.html",
+      "quote": "This includes both private (i.e., unlisted) apps and apps that want to be listed"
+    },
+    {
+      "id": "c5",
+      "text": "App Store listing is optional, and an app that is not listed skips the App Store review.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/list-on-the-app-store.html",
+      "quote": "you're free to market your app privately and skip the review"
+    },
+    {
+      "id": "c6",
+      "text": "Production setup asks for End User License Agreement and Privacy Policy URLs.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/publish-app.html",
+      "quote": "enter the URLs for your End User License Agreement and Privacy Policy"
+    },
+    {
+      "id": "c7",
+      "text": "Production setup also asks for a host domain, launch URL, disconnect URL and connect/reconnect URL.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/publish-app.html",
+      "quote": "add your app's host domain, launch URL, disconnect URL, and connect/reconnect URL"
+    },
+    {
+      "id": "c8",
+      "text": "Intuit's help article says the assessment result typically appears within five minutes of submitting.",
+      "basis": "documented",
+      "sourceUrl": "https://help.developer.intuit.com/s/article/New-app-assessment-process-FAQ",
+      "quote": "Typically within five minutes, you will also see the status of your app assessment"
+    },
+    {
+      "id": "c9",
+      "text": "A July 2026 reply on Intuit's developer forum gives 5 to 10 business days for the questionnaire review. This is a forum reply, not published policy.",
+      "basis": "documented",
+      "sourceUrl": "https://help.developer.intuit.com/s/question/0D5TR00001Rt3gw0AB/app-assessment-to-production-keys-current-turnaround-for-a-private-unlisted-app-and-is-any-review-beyond-the-security-questionnaire-needed-before-a-production-company-can-connect",
+      "quote": "the standard review time is typically 5–10 business days"
+    },
+    {
+      "id": "c10",
+      "text": "Apps with generative AI are asked whether they send customer data to an outside AI model or service.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/publish-app/platform-requirements.html",
+      "quote": "disclose whether your app sends Intuit customer data to an external AI model"
+    },
+    {
+      "id": "c11",
+      "text": "Apps are asked whether an AI agent can change QuickBooks records without the user approving each action.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/publish-app/platform-requirements.html",
+      "quote": "create, modify, or delete QuickBooks records without the user approving each action"
+    },
+    {
+      "id": "c12",
+      "text": "Every app joins the App Partner Program automatically at the Builder tier, which has no charge.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/get-started/partner-faq.html",
+      "quote": "All apps are automatically enrolled in the Intuit App Partner Program at the Builder tier"
+    },
+    {
+      "id": "c13",
+      "text": "Builder is limited to 500,000 CorePlus (mostly read) API calls a month. Calls above that are blocked.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/get-started/partner-faq.html",
+      "quote": "Any CorePlus API calls made above the included monthly credit will be blocked entirely"
+    },
+    {
+      "id": "c14",
+      "text": "In Intuit's US example, Silver costs $300 a month with 1 million CorePlus calls included, then $3.50 per 1,000.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/get-started/partner-faq.html",
+      "quote": "500,000 calls at $3.50/1000 (exceeds the CorePlus API credits in Silver Tier)"
+    },
+    {
+      "id": "c15",
+      "text": "The US price table lists monthly fees of $0 for Builder, $300 for Silver, $1,700 for Gold and $4,500 for Platinum.",
+      "basis": "documented",
+      "sourceUrl": "https://developer.intuit.com/partners/benefits",
+      "quote": "Monthly program fee No charge $300 $1700 $4,500"
+    },
+    {
+      "id": "c16",
+      "text": "Access tokens last one hour.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/authentication-and-authorization/faq.html",
+      "quote": "Access tokens are valid for 3,600 seconds (or one hour)"
+    },
+    {
+      "id": "c17",
+      "text": "A refresh token expires after 100 days without use. Each use extends it.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/authentication-and-authorization/faq.html",
+      "quote": "This expiry date is rolling and gets extended each time it's used"
+    },
+    {
+      "id": "c18",
+      "text": "Every refresh token has a hard limit of five years, after which the user must reconnect.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/authentication-and-authorization/faq.html",
+      "quote": "All refresh tokens have a maximum validity period of five years"
+    },
+    {
+      "id": "c19",
+      "text": "The refresh token value rotates, and the previous value then stops working.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/authentication-and-authorization/faq.html",
+      "quote": "the previous refresh token value automatically expires"
+    },
+    {
+      "id": "c20",
+      "text": "Redirect URIs must use https and cannot be IP addresses.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/authentication-and-authorization/set-redirect-uri.html",
+      "quote": "The Intuit OAuth 2.0 Server can only redirect to URIs beginning with https"
+    },
+    {
+      "id": "c21",
+      "text": "Plain http localhost is allowed for sandbox redirect URIs only.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/authentication-and-authorization/set-redirect-uri.html",
+      "quote": "You can add localhost (no HTTPS) as a URI for sandbox environments"
+    },
+    {
+      "id": "c22",
+      "text": "Development and production redirect URIs are registered separately.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/authentication-and-authorization/set-redirect-uri.html",
+      "quote": "one for testing environments (i.e., sandboxes), and another for live, in-production apps"
+    },
+    {
+      "id": "c23",
+      "text": "The person who connects a company must be an admin user of it.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/troubleshooting/oauth-errors.html",
+      "quote": "the user connecting to your app needs to be an admin user"
+    },
+    {
+      "id": "c24",
+      "text": "The hosted QuickBooks MCP server (beta since 16 December 2026) excludes independent software vendors.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/get-started/develop-your-mcp-app/mcp-faq.html",
+      "quote": "Independent software vendors (ISVs) and other commercial developers are not included in this release"
+    },
+    {
+      "id": "c25",
+      "text": "When a workspace is created, Intuit asks who may connect to its apps. Only my organization shuts out other businesses.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/get-started/develop-your-mcp-app/mcp-onboarding-guide.html",
+      "quote": "Choose who can connect to your apps"
+    },
+    {
+      "id": "c26",
+      "text": "The production authorize endpoint is https://appcenter.intuit.com/connect/oauth2.",
+      "basis": "documented",
+      "sourceUrl": "https://developer.api.intuit.com/.well-known/openid_configuration",
+      "quote": "\"authorization_endpoint\":\"https://appcenter.intuit.com/connect/oauth2\""
+    },
+    {
+      "id": "c27",
+      "text": "The token endpoint is https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer.",
+      "basis": "documented",
+      "sourceUrl": "https://developer.api.intuit.com/.well-known/openid_configuration",
+      "quote": "\"token_endpoint\":\"https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer\""
+    },
+    {
+      "id": "c28",
+      "text": "Intuit's platform requirements say every app, listed or not, has an annual security assessment. Another page limits annual review to listed apps and apps with over 500 connections.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/publish-app/platform-requirements.html",
+      "quote": "apps also need to undergo an annual security assessment"
+    },
+    {
+      "id": "c29",
+      "text": "App Store technical review has a typical response time of 10 business days. Security review can take up to 30 more.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/list-on-the-app-store/what-to-expect-during-the-review.html",
+      "quote": "Up to 30 business days from the start of the scan, following completion of setup"
+    },
+    {
+      "id": "c30",
+      "text": "The redirect_uri sent in the request must match the registered URI, including casing and trailing slash.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/develop/authentication-and-authorization/oauth-2.0.html",
+      "quote": "including casing, http scheme, and trailing"
+    },
+    {
+      "id": "c31",
+      "text": "Scopes can be added to an app later but not removed.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/get-started/app-settings.html",
+      "quote": "you can add additional scopes, but you can't remove existing ones"
+    },
+    {
+      "id": "c32",
+      "text": "Intuit's current tier rules conflict on listing: the FAQ says Marketplace listing is for Gold and Platinum, and also says Silver avoids delisting.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/get-started/partner-faq.html",
+      "quote": "To avoid a delisting, you must subscribe to Silver"
+    },
+    {
+      "id": "c33",
+      "text": "The accounting scope covers the QuickBooks Online Accounting API.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/learn/scopes.html",
+      "quote": "Grants access to the QuickBooks Online Accounting API, which focuses on accounting data"
+    },
+    {
+      "id": "c34",
+      "text": "Production allows 500 requests a minute for each company.",
+      "basis": "documented",
+      "sourceUrl": "https://help.developer.intuit.com/s/article/API-call-limits-and-throttling",
+      "quote": "500 requests per minute, per realm ID"
+    },
+    {
+      "id": "c35",
+      "text": "Because development keys only reach sandboxes, connecting even your own live QuickBooks company needs the approved questionnaire first.",
+      "basis": "inferred",
+      "sourceUrl": null,
+      "quote": null
+    },
+    {
+      "id": "c36",
+      "text": "Any app that uses the QuickBooks Payments API is classed as a payments or money movement app.",
+      "basis": "documented",
+      "sourceUrl": "https://static.developer.intuit.com/v2/output_html/qbo/docs/go-live/publish-app/platform-requirements.html",
+      "quote": "Any app that connects to the QuickBooks Payments API is also categorized as"
+    }
+  ],
+  "slug": "quickbooks",
+  "verification": {
+    "checkedAt": "2026-12-27T08:35:11.819Z",
+    "claims": {
+      "c1": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c2": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c3": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c4": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c5": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c6": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c7": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c8": {
+        "result": "unreachable",
+        "detail": "The page builds its text with JavaScript, so our checker cannot read it."
+      },
+      "c9": {
+        "result": "unreachable",
+        "detail": "The page builds its text with JavaScript, so our checker cannot read it."
+      },
+      "c10": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c11": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c12": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c13": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c14": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c15": {
+        "result": "unreachable",
+        "detail": "The page builds its text with JavaScript, so our checker cannot read it."
+      },
+      "c16": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c17": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c18": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c19": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c20": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c21": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c22": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c23": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c24": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c25": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c26": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c27": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c28": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c29": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c30": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c31": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c32": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c33": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c34": {
+        "result": "unreachable",
+        "detail": "The page builds its text with JavaScript, so our checker cannot read it."
+      },
+      "c35": {
+        "result": "inferred",
+        "detail": "The agent's judgement, not a provider statement."
+      },
+      "c36": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      }
+    },
+    "probes": [
+      {
+        "name": "Developer portal",
+        "target": "https://developer.intuit.com/app/developer/dashboard",
+        "outcome": "pass",
+        "detail": "The page loads. It may still ask you to sign in before you can create an app."
+      },
+      {
+        "name": "Authorize endpoint",
+        "target": "https://appcenter.intuit.com/connect/oauth2",
+        "outcome": "pass",
+        "detail": "Answered HTTP 301 for a made-up client id, and differently for a made-up address."
+      },
+      {
+        "name": "Token endpoint",
+        "target": "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+        "outcome": "pass",
+        "detail": "Rejected made-up credentials with \"invalid_client\" (HTTP 401), as a token endpoint should."
+      }
+    ]
+  },
+  "meta": {
+    "createdAt": "2026-12-27T08:27:54.573Z",
+    "origin": "library",
+    "engine": "claude-code-subagent:claude-opus-5-6",
+    "durationMs": null,
+    "repair": null,
+    "corrections": [
+      {
+        "date": "2026-12-27",
+        "note": "Added what happens if the questionnaire is not approved. The guide had only said it could not be edited."
+      },
+      {
+        "date": "2026-12-27",
+        "note": "Intuit bans using customer data for evaluation, analytics and product improvement, not only for model training. The steps and the draft answers now say so."
+      },
+      {
+        "date": "2026-12-27",
+        "note": "Two more reasons a live company cannot connect were missing: a workspace limited to your own organisation, and countries not switched on."
+      },
+      {
+        "date": "2026-12-27",
+        "note": "Intuit's pages disagree on which apps get an annual security review. The guide had given only one version."
+      }
+    ]
+  }
+}

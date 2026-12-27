@@ -1,0 +1,658 @@
+{
+  "app": {
+    "name": "Jobber",
+    "website": "https://www.getjobber.com",
+    "description": "Field service software for home service businesses: clients, quotes, jobs, scheduling and invoices."
+  },
+  "identity": "found",
+  "oauthSupport": "yes",
+  "difficulty": "hard",
+  "headline": "Start today: a Draft app is self-serve, but connecting more than 5 paying Jobber accounts needs Jobber's app review, with no published wait.",
+  "approval": "conditional",
+  "approvalNote": "A Draft app can connect up to 5 paying Jobber accounts without review. Past that, API access is reported to be blocked until Jobber approves the app. For a product with many customers, plan for App Review and an App Marketplace listing. You can avoid review only by staying at 5 or fewer paying accounts. Jobber also has a \"custom integration\" route for one client, but that is not a public launch route, and its docs reportedly limit it to approved customers and developers. Jobber asks developers not to involve existing customers in testing without coordinating first, so email api-support@getjobber.com before a pilot. Jobber's developer docs site refused automated access (HTTP 403) during this research. The cap is therefore cited from third-party guides that match search extracts of Jobber's own pages. Confirm it in a browser.",
+  "timeline": {
+    "ownAccount": {
+      "handsOnMinutes": {
+        "min": 45,
+        "max": 120
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "basis": "estimated",
+      "note": "Two sign-ups, one app form and a basic OAuth flow. No approval step was found for a Draft app connecting to a tester account.",
+      "claimIds": [
+        "c1",
+        "c2",
+        "c3"
+      ]
+    },
+    "customers": {
+      "handsOnMinutes": {
+        "min": 480,
+        "max": 1440
+      },
+      "waitDays": null,
+      "basis": "estimated",
+      "note": "I found no published review time. Expect a review of functionality and listing, possible change requests and a meeting. A search extract of Jobber's testing page also mentions a 2-week beta with selected customers before general release. I could not open that page. The first 5 paying accounts do not need to wait for review.",
+      "claimIds": [
+        "c8",
+        "c9",
+        "c10",
+        "c17"
+      ]
+    }
+  },
+  "prerequisites": [
+    {
+      "text": "A Developer Center account, which is where the OAuth app is created.",
+      "claimIds": [
+        "c1"
+      ]
+    },
+    {
+      "text": "A separate Jobber account for testing, from the developer testing sign-up page.",
+      "claimIds": [
+        "c1",
+        "c2"
+      ]
+    },
+    {
+      "text": "Two-factor authentication on the Developer Center account before you request review.",
+      "claimIds": [
+        "c7"
+      ]
+    },
+    {
+      "text": "App name, developer name, description and a scope list. Have a logo ready for review; search extracts of Jobber's listing page say it is required.",
+      "claimIds": [
+        "c3"
+      ]
+    },
+    {
+      "text": "A backend that keeps the client secret private and stores tokens for each customer.",
+      "claimIds": [
+        "c6",
+        "c12"
+      ]
+    },
+    {
+      "text": "A Jobber administrator at each customer to approve the connection.",
+      "claimIds": [
+        "c13"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "stage": "own_account",
+      "title": "Create the two Jobber accounts",
+      "actor": "human",
+      "why": "Sign-up needs an identity, an email address and acceptance of terms.",
+      "detail": "1) Create a Developer Center account at https://developer.getjobber.com/signup/. 2) Create a separate Jobber tester account at https://getjobber.com/developer-sign-up/. The tester form's button reads \"Start Free Trial\". A third-party guide says tester accounts expire after 90 days, so note the date.",
+      "doneWhen": "You can sign in to the Developer Center and, separately, to a Jobber account with test data.",
+      "link": "https://getjobber.com/developer-sign-up/",
+      "claimIds": [
+        "c1",
+        "c2",
+        "c16"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Choose the smallest scope list",
+      "actor": "agent",
+      "why": "An agent can map each product feature to a read or write permission without signing in.",
+      "detail": "List each feature, then the object it reads or writes (clients, requests, quotes, jobs, invoices). Start with read access and add write only where the agent changes data. Settle the list early: adding scopes after publishing makes connected customers authorize again. Copy the exact labels from the Scopes section of the app form.",
+      "doneWhen": "You have a written table of feature, scope label, and read or write.",
+      "link": null,
+      "claimIds": [
+        "c5",
+        "c15"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Create the app and set the callback",
+      "actor": "human",
+      "why": "This needs a signed-in Developer Center session. An agent can prepare every value.",
+      "detail": "In the Developer Center open Apps (Manage Apps) and click NEW. Fill in App name, Developer name, App description and Scopes. In \"OAuth Callback URL\" enter https://backend.composio.dev/api/v3/toolkits/auth/callback or your own callback. If you use Composio, set the same value as oauth_redirect_uri in the Composio auth config, because some toolkit defaults use an older address. Also replace the default scopes there with your chosen list, or the app may ask for more than planned. Save, then copy the Client ID and Client Secret into a secret store.",
+      "doneWhen": "The app is listed in Manage Apps as Draft, and you have its Client ID and Client Secret.",
+      "link": "https://developer.getjobber.com",
+      "claimIds": [
+        "c3",
+        "c4",
+        "c6",
+        "c15"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Build the OAuth and refresh flow",
+      "actor": "agent",
+      "why": "This is code and configuration. No login is needed to write it.",
+      "detail": "Send users to https://api.getjobber.com/api/oauth/authorize with client_id, redirect_uri, state and response_type=code. Verify state on return. POST client_id, client_secret, grant_type=authorization_code, code and the same redirect_uri to https://api.getjobber.com/api/oauth/token. Refresh before 60 minutes. Save the refresh token from every response over the old one, and allow only one refresh at a time per account. Treat a callback with no code as a denial. Call https://api.getjobber.com/api/graphql with an Authorization: Bearer header and a pinned X-JOBBER-GRAPHQL-VERSION header.",
+      "doneWhen": "Code tests pass for connect, denial, refresh and reconnect.",
+      "link": "https://dev.to/jobber/building-an-app-in-jobber-platform-5259",
+      "claimIds": [
+        "c11",
+        "c12",
+        "c14",
+        "c18",
+        "c19"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Connect your tester account",
+      "actor": "human",
+      "why": "Someone must sign in to Jobber and approve access.",
+      "detail": "Open your authorization link, sign in to the separate tester account as an administrator, and click Allow Access. Run one small read query. Wait over an hour and run it again to prove refresh works. You can also use Manage Apps > Test in GraphiQL, but it changes real data in the connected account.",
+      "doneWhen": "The same query returns tester data before and after the first token expires.",
+      "link": null,
+      "claimIds": [
+        "c1",
+        "c11",
+        "c13"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Clear a small pilot with Jobber",
+      "actor": "together",
+      "why": "An agent can draft the email. A human should send it and own the relationship.",
+      "detail": "Email api-support@getjobber.com before connecting real customers. Ask whether a multi-customer app may pilot in Draft, how the cap of 5 paying accounts is counted, and the current review time. Block a sixth paying connection in your own code until the app is approved.",
+      "doneWhen": "You have a written reply from Jobber, and your app refuses a sixth paying account.",
+      "link": "https://help.getjobber.com/en/articles/developer-center/",
+      "claimIds": [
+        "c8",
+        "c10"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Prepare the listing and test evidence",
+      "actor": "agent",
+      "why": "Copy, checklists and test scripts can be prepared without a login.",
+      "detail": "Draft the description, features and benefits, logo, gallery images and Manage App URL. Write test steps for connect, disconnect and reconnect, started from both Jobber and your app. Prepare a test login for reviewers. Have a privacy policy ready; I did not find it stated as a requirement.",
+      "doneWhen": "A folder holds the final copy, images, reviewer login and a passed test checklist.",
+      "link": null,
+      "claimIds": [
+        "c9",
+        "c17"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Turn on two-factor authentication",
+      "actor": "human",
+      "why": "It ties the account to a person's device.",
+      "detail": "Enable 2FA on the Developer Center account, not only on the tester account. Do this before requesting review: Jobber's help page warns you may be locked out if you submit without it.",
+      "doneWhen": "Signing in to the Developer Center asks for a second factor.",
+      "link": "https://help.getjobber.com/en/articles/developer-center/",
+      "claimIds": [
+        "c7"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Request App Review",
+      "actor": "human",
+      "why": "Submitting and meeting the reviewers needs the account owner.",
+      "detail": "In Manage Apps open the app's three-dot menu, choose Request Review and complete the checklist. Search extracts of Jobber's review page say the app cannot be edited while In Review, and that Cancel Review returns it to Draft. Watch the Developer Center email address for a meeting request or change requests.",
+      "doneWhen": "The app status shows In Review.",
+      "link": "https://developer.getjobber.com",
+      "claimIds": [
+        "c9",
+        "c17"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Publish and remove your connection cap",
+      "actor": "together",
+      "why": "A human agrees the release date with Jobber. An agent updates code and monitors connections.",
+      "detail": "Agree the publication date with Jobber, including any beta period. Then remove your five-account limit. Tell customers that a Jobber administrator must connect the app. Avoid later scope changes.",
+      "doneWhen": "The listing is live, and a paying account outside your pilot connects and returns data.",
+      "link": "https://help.getjobber.com/en/articles/app-marketplace/",
+      "claimIds": [
+        "c5",
+        "c8",
+        "c13"
+      ]
+    }
+  ],
+  "scopes": [
+    {
+      "name": "Clients: Read",
+      "use": "Look up customers and their contact details. A sensible first scope. Label is indicative; copy the exact one from the app form.",
+      "effect": "No scope-specific review was found. Shown on the authorization screen.",
+      "claimIds": [
+        "c20"
+      ]
+    },
+    {
+      "name": "Requests: Read",
+      "use": "Read incoming work requests (leads). Label is indicative.",
+      "effect": "No scope-specific review was found.",
+      "claimIds": [
+        "c20"
+      ]
+    },
+    {
+      "name": "Clients: Write and Requests: Write",
+      "use": "Create or update clients and leads. Add only if your agent writes data. Labels are indicative.",
+      "effect": "No extra review was found, but adding it after publishing makes connected accounts re-authorize.",
+      "claimIds": [
+        "c5",
+        "c20"
+      ]
+    },
+    {
+      "name": "Users: Read",
+      "use": "Read the team members in the Jobber account. Skip it unless you need it.",
+      "effect": "No scope-specific review was found.",
+      "claimIds": [
+        "c21"
+      ]
+    }
+  ],
+  "technical": {
+    "portalUrl": "https://developer.getjobber.com",
+    "authorizeUrl": "https://api.getjobber.com/api/oauth/authorize",
+    "tokenUrl": "https://api.getjobber.com/api/oauth/token",
+    "redirectRules": "The app form has one \"OAuth Callback URL\" field. Send the same value as redirect_uri. I could not confirm whether several URLs, localhost or plain http are accepted.",
+    "tokenLifetime": "Access tokens last 60 minutes. Refresh tokens can stop working after app disconnection, client secret rolling, re-authorization after a scope change, or rotation. Jobber's 2022 article calls rotation optional. Newer search extracts of its docs say it is on by default and must stay on for Marketplace apps, so build for rotation.",
+    "pkce": "unknown",
+    "claimIds": [
+      "c4",
+      "c11",
+      "c12",
+      "c14",
+      "c18"
+    ]
+  },
+  "blockers": [
+    {
+      "symptom": "API access is blocked after a sixth paying customer connects.",
+      "cause": "The app is still in Draft, which is capped at 5 paying Jobber accounts.",
+      "fix": "Request App Review before you reach the cap, and stop extra connections in your own code until approval.",
+      "claimIds": [
+        "c8",
+        "c22"
+      ]
+    },
+    {
+      "symptom": "Connections work for about an hour, then API calls or refreshes fail.",
+      "cause": "The access token expired, or your code reused an old refresh token after rotation.",
+      "fix": "Refresh before 60 minutes, save the new refresh token every time and lock refreshes per account. If both tokens are dead, send the user through OAuth again.",
+      "claimIds": [
+        "c11",
+        "c12"
+      ]
+    },
+    {
+      "symptom": "\"The field clientCreate on an object of type Mutation was hidden due to permissions\"",
+      "cause": "The app lacks the correct scope, or the access token has expired.",
+      "fix": "Refresh the token first. If it still fails, add the missing scope and have the account authorize again.",
+      "claimIds": [
+        "c23"
+      ]
+    },
+    {
+      "symptom": "You are locked out of the Developer Center after submitting for review.",
+      "cause": "Two-factor authentication was not set up before submission.",
+      "fix": "Enable 2FA first. If you are already locked out, email api-support@getjobber.com.",
+      "claimIds": [
+        "c7"
+      ]
+    },
+    {
+      "symptom": "A customer's staff member cannot connect your app.",
+      "cause": "Only Jobber administrators can connect apps. Some apps also need a particular Jobber plan.",
+      "fix": "Ask an administrator to connect it, and say so on your connect screen.",
+      "claimIds": [
+        "c13"
+      ]
+    },
+    {
+      "symptom": "Jobber will not list an app built for a single client.",
+      "cause": "Jobber does not approve public listings for one-client apps.",
+      "fix": "Use the custom integration route for one client, or show in the review request that the app serves many Jobber businesses.",
+      "claimIds": [
+        "c24"
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "How long does App Review take, and does a 2-week beta follow it?",
+      "howToFindOut": "Ask api-support@getjobber.com, and read https://developer.getjobber.com/docs/publishing_your_app/app_review_process and https://developer.getjobber.com/docs/building_your_app/testing_your_app in a browser."
+    },
+    {
+      "question": "Is there a listing fee, revenue share or required privacy policy?",
+      "howToFindOut": "None was found in this research. Read https://developer.getjobber.com/docs/publishing_your_app/app_listing_details/ and the pre-submission checklist, then ask Jobber to confirm."
+    },
+    {
+      "question": "Can you be approved for more than 5 accounts without a public listing?",
+      "howToFindOut": "Read https://developer.getjobber.com/docs/custom_integrations/. Search extracts mention approval for multi-account businesses such as franchises, and limit custom integrations to approved customers and developers. Ask Jobber whether your product qualifies."
+    },
+    {
+      "question": "Is PKCE required or optional, and are localhost or multiple callback URLs allowed?",
+      "howToFindOut": "Read https://developer.getjobber.com/docs/building_your_app/app_authorization in a browser. A search extract mentions a code_verifier, but I could not open the page. Then test it on a Draft app."
+    },
+    {
+      "question": "Can scopes be edited after the app is saved?",
+      "howToFindOut": "Jobber's own article says both that they cannot be edited later and that they can be edited freely in Draft. Open the edit form of your Draft app and check."
+    },
+    {
+      "question": "Do users see a warning when they connect a Draft app?",
+      "howToFindOut": "Connect your tester account and take a screenshot of the authorization screen. No page I opened describes one."
+    }
+  ],
+  "reviewKit": "Subject: App Review and pilot question for [APP NAME]\n\nHello Jobber API team,\n\nWe are building [APP NAME], an app for Jobber businesses that [ONE-SENTENCE PURPOSE]. It is currently in Draft in the Developer Center under [DEVELOPER CENTER EMAIL]. Client ID: [CLIENT ID].\n\nWho it is for: [TYPE OF BUSINESS]. We expect about [NUMBER] Jobber accounts to connect in the first [NUMBER] months.\n\nWhat it does in Jobber:\n- Reads: [OBJECTS, e.g. clients, requests], used to [REASON].\n- Writes: [OBJECTS OR \"nothing\"], used to [REASON]. The user approves changes by [HOW].\n\nScopes requested, with the reason for each:\n- [SCOPE LABEL]: [FEATURE THAT NEEDS IT]\n- [SCOPE LABEL]: [FEATURE THAT NEEDS IT]\n\nHow to test:\n1. Sign in at [URL] with the reviewer login, which we will share through [SECURE METHOD].\n2. Select Connect Jobber and approve access.\n3. Do [ACTION] and check that [RESULT] appears in Jobber.\n4. Disconnect from Jobber, confirm that [APP NAME] shows it as disconnected, then reconnect.\n\nData handling: tokens are stored encrypted on our server. After a disconnect we [DELETE OR RETAIN POLICY]. Privacy policy: [URL]. Support contact: [EMAIL].\n\nQuestions:\n1. May we pilot with up to 5 paying Jobber accounts while in Draft?\n2. How long does App Review take at the moment, and is there a beta period afterwards?\n3. Are there any fees or plan requirements for a Marketplace listing?\n4. Can an app be approved for more than 5 accounts without a public listing?\n\nThank you,\n[NAME], [COMPANY]",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "The Jobber developer (tester) account and the Developer Center account are separate accounts.",
+      "basis": "documented",
+      "sourceUrl": "https://dev.to/jobber/building-an-app-in-jobber-platform-5259",
+      "quote": "is a completely separate account from the Developer Center account"
+    },
+    {
+      "id": "c2",
+      "text": "Jobber has a sign-up page for developer testing accounts.",
+      "basis": "documented",
+      "sourceUrl": "https://getjobber.com/developer-sign-up/",
+      "quote": "Create a Jobber account for developer testing"
+    },
+    {
+      "id": "c3",
+      "text": "Apps are created with NEW on the Developer Center Apps page. App name, developer name, description and scopes are required.",
+      "basis": "inferred",
+      "sourceUrl": "https://dev.to/jobber/building-an-app-in-jobber-platform-5259",
+      "quote": null
+    },
+    {
+      "id": "c4",
+      "text": "The OAuth Callback URL is where a Jobber user is sent after authorizing the app.",
+      "basis": "documented",
+      "sourceUrl": "https://dev.to/jobber/building-an-app-in-jobber-platform-5259",
+      "quote": "URL that a Jobber user will be redirected to immediately after connecting"
+    },
+    {
+      "id": "c5",
+      "text": "Adding scopes to a published app means connected accounts must authorize again.",
+      "basis": "documented",
+      "sourceUrl": "https://dev.to/jobber/building-an-app-in-jobber-platform-5259",
+      "quote": "will need to re-authorize the app"
+    },
+    {
+      "id": "c6",
+      "text": "The client secret must be kept confidential.",
+      "basis": "documented",
+      "sourceUrl": "https://dev.to/jobber/building-an-app-in-jobber-platform-5259",
+      "quote": "the secret is confidential for authenticating with the Jobber API"
+    },
+    {
+      "id": "c7",
+      "text": "Two-factor authentication on the Developer Center account is required to submit an app for review.",
+      "basis": "documented",
+      "sourceUrl": "https://help.getjobber.com/en/articles/developer-center/",
+      "quote": "you must have two-factor authentication (2FA) set up for your Developer Center account"
+    },
+    {
+      "id": "c8",
+      "text": "A third-party guide (Truto) says an unapproved app can connect up to 5 paying Jobber accounts. Search extracts of Jobber's own docs agree.",
+      "basis": "documented",
+      "sourceUrl": "https://truto.one/docs/integration-guides/jobber/",
+      "quote": "that app can connect up to 5 paying Jobber accounts"
+    },
+    {
+      "id": "c9",
+      "text": "During App Review, Jobber may ask for changes to the app.",
+      "basis": "documented",
+      "sourceUrl": "https://dev.to/jobber/building-an-app-in-jobber-platform-5259",
+      "quote": "Jobber may request any changes necessary to best integrate with Jobber's ecosystem"
+    },
+    {
+      "id": "c10",
+      "text": "Jobber asks developers not to test with existing customers without coordinating first.",
+      "basis": "documented",
+      "sourceUrl": "https://dev.to/jobber/building-an-app-in-jobber-platform-5259",
+      "quote": "without coordinating with your Jobber developer representative"
+    },
+    {
+      "id": "c11",
+      "text": "Access tokens expire after 60 minutes, according to a 2022 article by Jobber.",
+      "basis": "documented",
+      "sourceUrl": "https://dev.to/jobber/refresh-token-rotation-what-why-and-how-2eh",
+      "quote": "The access token expires after 60 minutes"
+    },
+    {
+      "id": "c12",
+      "text": "Refresh token rotation is a setting chosen when creating or modifying an app, so the integration should save each new refresh token.",
+      "basis": "documented",
+      "sourceUrl": "https://dev.to/jobber/refresh-token-rotation-what-why-and-how-2eh",
+      "quote": "This feature can be selected while creating or when modifying an app"
+    },
+    {
+      "id": "c13",
+      "text": "Only Jobber administrators can connect apps.",
+      "basis": "documented",
+      "sourceUrl": "https://help.getjobber.com/en/articles/app-marketplace/",
+      "quote": "Only administrators can connect apps"
+    },
+    {
+      "id": "c14",
+      "text": "The OAuth endpoints are api.getjobber.com/api/oauth/authorize and api.getjobber.com/api/oauth/token.",
+      "basis": "inferred",
+      "sourceUrl": "https://dev.to/jobber/building-an-app-in-jobber-platform-5259",
+      "quote": null
+    },
+    {
+      "id": "c15",
+      "text": "Jobber's article says scopes can be edited freely in Draft, although another passage on the same page says they cannot be edited later.",
+      "basis": "documented",
+      "sourceUrl": "https://dev.to/jobber/building-an-app-in-jobber-platform-5259",
+      "quote": "the scopes can be freely edited"
+    },
+    {
+      "id": "c16",
+      "text": "A third-party guide says developer tester accounts expire after 90 days.",
+      "basis": "documented",
+      "sourceUrl": "https://www.n-frames.com/jobber-api-integrations/",
+      "quote": "expire after 90 days"
+    },
+    {
+      "id": "c17",
+      "text": "A third-party guide says the App Review team meets the developer to check the user flow and the listing.",
+      "basis": "documented",
+      "sourceUrl": "https://www.n-frames.com/jobber-api-integrations/",
+      "quote": "meets you to check the user flow and the listing"
+    },
+    {
+      "id": "c18",
+      "text": "If a user denies access, Jobber redirects back with no extra parameters.",
+      "basis": "documented",
+      "sourceUrl": "https://dev.to/jobber/building-an-app-in-jobber-platform-5259",
+      "quote": "to your application's redirect URI without any additional parameters"
+    },
+    {
+      "id": "c19",
+      "text": "A third-party guide says API requests carry a dated X-JOBBER-GRAPHQL-VERSION header.",
+      "basis": "inferred",
+      "sourceUrl": "https://www.n-frames.com/jobber-api-integrations/",
+      "quote": null
+    },
+    {
+      "id": "c20",
+      "text": "Scopes include read and write access for clients and requests, according to a third-party guide.",
+      "basis": "documented",
+      "sourceUrl": "https://truto.one/docs/integration-guides/jobber/",
+      "quote": "read and write access for clients and requests at least"
+    },
+    {
+      "id": "c21",
+      "text": "A Users read scope exists, according to SailPoint's connector documentation.",
+      "basis": "inferred",
+      "sourceUrl": "https://documentation.sailpoint.com/connectors/quick_compliance/jobber/help/index.html",
+      "quote": null
+    },
+    {
+      "id": "c22",
+      "text": "A second third-party guide says unreviewed Draft apps are blocked beyond 5 paying accounts.",
+      "basis": "documented",
+      "sourceUrl": "https://www.fieldproxy.ai/guides/jobber-api",
+      "quote": "unreviewed Draft apps are blocked beyond 5 paying Jobber accounts"
+    },
+    {
+      "id": "c23",
+      "text": "The \"hidden due to permissions\" error usually means a missing scope or an expired access token.",
+      "basis": "documented",
+      "sourceUrl": "https://help.getjobber.com/en/articles/developer-center/",
+      "quote": "on an object of type Mutation was hidden due to permissions"
+    },
+    {
+      "id": "c24",
+      "text": "Jobber does not approve public listings for apps built for one client.",
+      "basis": "documented",
+      "sourceUrl": "https://help.getjobber.com/hc/en-us/articles/25924078048151-Developer-Center",
+      "quote": "approve an app to be listed publicly for just one client"
+    }
+  ],
+  "slug": "jobber",
+  "verification": {
+    "checkedAt": "2026-12-27T08:38:58.033Z",
+    "claims": {
+      "c1": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c2": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c3": {
+        "result": "inferred",
+        "detail": "The agent's judgement, not a provider statement."
+      },
+      "c4": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c5": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c6": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c7": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c8": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c9": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c10": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c11": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c12": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c13": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c14": {
+        "result": "inferred",
+        "detail": "The agent's judgement, not a provider statement."
+      },
+      "c15": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c16": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c17": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c18": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c19": {
+        "result": "inferred",
+        "detail": "The agent's judgement, not a provider statement."
+      },
+      "c20": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c21": {
+        "result": "inferred",
+        "detail": "The agent's judgement, not a provider statement."
+      },
+      "c22": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c23": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c24": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      }
+    },
+    "probes": [
+      {
+        "name": "Developer portal",
+        "target": "https://developer.getjobber.com",
+        "outcome": "pass",
+        "detail": "The page loads. It may still ask you to sign in before you can create an app."
+      },
+      {
+        "name": "Authorize endpoint",
+        "target": "https://api.getjobber.com/api/oauth/authorize",
+        "outcome": "inconclusive",
+        "detail": "HTTP 302, but a made-up address on the same site answers the same way."
+      },
+      {
+        "name": "Token endpoint",
+        "target": "https://api.getjobber.com/api/oauth/token",
+        "outcome": "inconclusive",
+        "detail": "HTTP 401 without a standard OAuth error."
+      }
+    ]
+  },
+  "meta": {
+    "createdAt": "2026-12-27T08:38:58.036Z",
+    "origin": "live",
+    "engine": "cli:claude-opus-5-6",
+    "durationMs": 136571,
+    "repair": null,
+    "askedAs": [
+      "Jobber"
+    ],
+    "corrections": []
+  }
+}

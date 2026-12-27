@@ -1,0 +1,676 @@
+{
+  "app": {
+    "name": "Klaviyo",
+    "website": "https://www.klaviyo.com",
+    "description": "Email, SMS and customer data marketing platform, mainly for online stores."
+  },
+  "identity": "found",
+  "oauthSupport": "yes",
+  "difficulty": "moderate",
+  "headline": "Start today: customers can connect without a listing, but an unreviewed-app warning stays until Klaviyo approves it, which needs 5 active customer installs.",
+  "approval": "conditional",
+  "approvalNote": "No approval is needed to share your installation URL with customers. Until Klaviyo approves the app, they see a warning that it has not been reviewed. Removing the warning means submitting to the App Marketplace, which requires at least 5 active customer installs. Test accounts and accounts tied to your company do not count. You can skip review if you accept the warning. No documented way was found to remove the warning without review.",
+  "timeline": {
+    "ownAccount": {
+      "handsOnMinutes": {
+        "min": 45,
+        "max": 180
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "basis": "estimated",
+      "note": "App creation is self-serve and the docs mention no approval step. Most of the time goes on building and testing the PKCE flow.",
+      "claimIds": [
+        "c1",
+        "c2",
+        "c5"
+      ]
+    },
+    "customers": {
+      "handsOnMinutes": {
+        "min": 240,
+        "max": 720
+      },
+      "waitDays": null,
+      "basis": "estimated",
+      "note": "Customers can connect right away if you accept the warning. A warning-free install needs 5 active customer installs and then a review. The Klaviyo pages checked give no review time.",
+      "claimIds": [
+        "c3",
+        "c4",
+        "c6",
+        "c7"
+      ]
+    }
+  },
+  "prerequisites": [
+    {
+      "text": "A Klaviyo account where you hold the owner, admin or manager role.",
+      "claimIds": [
+        "c1"
+      ]
+    },
+    {
+      "text": "A server-side HTTPS callback and secure storage for the client secret, code verifiers and refresh tokens.",
+      "claimIds": [
+        "c5",
+        "c10"
+      ]
+    },
+    {
+      "text": "For review: at least 5 active customer installs with live API activity.",
+      "claimIds": [
+        "c6",
+        "c7"
+      ]
+    },
+    {
+      "text": "For review: Terms of Service, a privacy policy, a support contact, setup documentation and a 48 x 48 px SVG logo.",
+      "claimIds": [
+        "c14",
+        "c15"
+      ]
+    },
+    {
+      "text": "For review: a recorded demo, a completed testing template and a passed security review.",
+      "claimIds": [
+        "c16",
+        "c17"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "stage": "own_account",
+      "title": "Create a Klaviyo test account",
+      "actor": "human",
+      "why": "It needs a login and business contact details.",
+      "detail": "Log in to your production Klaviyo account. Go to Settings > General > Personal, find 'Create a new account' and click 'Create account'. Enter a unique company name, a website and a phone number. New test accounts start on the free plan. This step is optional but keeps tests away from live data.",
+      "doneWhen": "The new account opens under your existing login.",
+      "link": "https://developers.klaviyo.com/en/docs/create_a_test_account",
+      "claimIds": [
+        "c18"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Choose the smallest scope set",
+      "actor": "agent",
+      "why": "The agent can map each API call your product makes to one scope.",
+      "detail": "List every Klaviyo endpoint you call and the scope it needs. Keep accounts:read, which is mandatory. Add only what you use, for example: accounts:read lists:read profiles:read events:read. Leave out write scopes until a feature needs them. Reviewers reject apps that request every scope.",
+      "doneWhen": "You have one space-separated scope string with a reason beside each scope.",
+      "link": "https://developers.klaviyo.com/en/docs/create_a_public_oauth_app",
+      "claimIds": [
+        "c8",
+        "c9",
+        "c13"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Create the OAuth app",
+      "actor": "human",
+      "why": "It needs a login with the owner, admin or manager role.",
+      "detail": "Open the Manage apps page and select 'Create app'. Enter the app name. Copy the client ID and client secret into your secret manager now, because the secret is not shown again. Click 'Continue'.",
+      "doneWhen": "The app appears on Manage apps and both credentials are stored.",
+      "link": "https://www.klaviyo.com/manage-apps",
+      "claimIds": [
+        "c1"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Enter scopes and redirect URLs",
+      "actor": "human",
+      "why": "The settings sit behind a login. The agent can supply the exact values.",
+      "detail": "On the app's edit page, paste your string into 'Scopes'. In 'Redirect URLs', enter https://backend.composio.dev/api/v3/toolkits/auth/callback if you use Composio, or your own callback. Separate several URLs with a space, tab or new line. Click 'Save'. The redirect_uri you send must match an entry exactly.",
+      "doneWhen": "After a page reload, both the scopes and the redirect URL are still shown.",
+      "link": "https://www.klaviyo.com/manage-apps",
+      "claimIds": [
+        "c8",
+        "c11"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Build the PKCE flow and token refresh",
+      "actor": "agent",
+      "why": "This is code and needs no login.",
+      "detail": "Send users to https://www.klaviyo.com/oauth/authorize with response_type=code, client_id, redirect_uri, scope, state, code_challenge_method=S256 and code_challenge. Create a new verifier of 43 to 128 characters each time and store it against state. Within 5 minutes, POST the code as form data to https://a.klaviyo.com/oauth/token with a Basic auth header, code_verifier and redirect_uri. Reuse each access token until expires_in runs out. On uninstall, POST the refresh token to https://a.klaviyo.com/oauth/revoke.",
+      "doneWhen": "Your app produces a valid authorize URL, and its callback handles both code and error=access_denied.",
+      "link": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+      "claimIds": [
+        "c5",
+        "c10",
+        "c11",
+        "c12",
+        "c19"
+      ]
+    },
+    {
+      "stage": "own_account",
+      "title": "Connect your test account",
+      "actor": "human",
+      "why": "A person must sign in and grant access.",
+      "detail": "Open your installation URL while signed in to the test account as owner, admin or manager. Approve the scopes. Then have the agent call GET https://a.klaviyo.com/api/accounts with the Bearer token and a revision header, force one refresh, and test a denied authorization.",
+      "doneWhen": "The accounts call returns the test account's details, and a refreshed token also works.",
+      "link": "https://developers.klaviyo.com/en/docs/troubleshoot_oauth_errors",
+      "claimIds": [
+        "c20"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Share the installation URL with first customers",
+      "actor": "together",
+      "why": "The agent drafts the message. A person contacts customers, who must sign in and approve.",
+      "detail": "Send a link that starts your OAuth flow directly. Tell customers they will see a warning that Klaviyo has not reviewed the app. Ask them to sign in as owner, admin or manager. Get at least 5 real customer accounts connected and making API calls. Test accounts and your own company's accounts do not count.",
+      "doneWhen": "At least 5 customer accounts have active installs with API activity in your logs.",
+      "link": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+      "claimIds": [
+        "c3",
+        "c4",
+        "c6",
+        "c7",
+        "c20"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Prepare the listing and testing pack",
+      "actor": "together",
+      "why": "The agent drafts copy and test steps. A person records the demo and confirms legal pages.",
+      "detail": "Prepare: developer name (30 characters or fewer), short description (75 or fewer), full description (300 or fewer), 2 to 6 features and at least one user guide article. Add a 48 x 48 px SVG logo without scripts, and either 4 to 8 gallery images or one cover image. Collect the installation, settings, pricing, website and privacy policy URLs, plus a support email. Copy Klaviyo's testing requirements template into a Google Doc, include the demo, and give app.marketplace@klaviyo.com Commenter access.",
+      "doneWhen": "Every asset is in one folder and the Google Doc is accessible to the review address.",
+      "link": "https://developers.klaviyo.com/en/docs/prepare_your_app",
+      "claimIds": [
+        "c14",
+        "c15",
+        "c16"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Submit the app for review",
+      "actor": "human",
+      "why": "A person must accept Klaviyo's terms, attest to the security answers and press submit.",
+      "detail": "On Manage apps, click the 3 dots next to your app and select 'Edit'. Complete the tabs 'Authentication', 'Company details', 'App listing' and 'Registration & security'. In the last tab, open and submit both the 'Integration registration form' and the 'Security form'. Click 'Review submission', check each section, then click 'Submit'. Allow email from app.marketplace@klaviyo.com.",
+      "doneWhen": "A 'Submitted for review' message appears.",
+      "link": "https://developers.klaviyo.com/en/docs/submit_your_app_for_review",
+      "claimIds": [
+        "c17",
+        "c21",
+        "c22"
+      ]
+    },
+    {
+      "stage": "customers",
+      "title": "Answer review feedback and check the result",
+      "actor": "together",
+      "why": "The agent can fix the issues raised. A person replies and resubmits.",
+      "detail": "Klaviyo emails you if the app is approved, rejected or needs changes. Fix what is listed and resubmit. After approval, run a new install from a separate account. Later changes, including listing edits, need another submission.",
+      "doneWhen": "The app status is 'Published' and a new install shows no unreviewed-app warning.",
+      "link": "https://developers.klaviyo.com/en/docs/submit_your_app_for_review",
+      "claimIds": [
+        "c4",
+        "c22",
+        "c23"
+      ]
+    }
+  ],
+  "scopes": [
+    {
+      "name": "accounts:read",
+      "use": "Identify which Klaviyo account connected.",
+      "effect": "Mandatory for every app. No extra cost.",
+      "claimIds": [
+        "c8"
+      ]
+    },
+    {
+      "name": "lists:read",
+      "use": "Read lists.",
+      "effect": "No scope-specific review found. Must be justified at listing review.",
+      "claimIds": [
+        "c9"
+      ]
+    },
+    {
+      "name": "profiles:read",
+      "use": "Read customer profiles.",
+      "effect": "No scope-specific review found. This is personal data, so expect to explain it in the security form.",
+      "claimIds": [
+        "c9"
+      ]
+    },
+    {
+      "name": "events:read",
+      "use": "Read customer activity such as orders and opens.",
+      "effect": "No scope-specific review found. Must be justified at listing review.",
+      "claimIds": [
+        "c9"
+      ]
+    },
+    {
+      "name": "campaigns:write",
+      "use": "Create and change campaigns.",
+      "effect": "Add only if your agent runs campaigns. Unused scopes risk rejection.",
+      "claimIds": [
+        "c9",
+        "c13"
+      ]
+    },
+    {
+      "name": "All available scopes",
+      "use": "Blanket access.",
+      "effect": "Listed by Klaviyo among common review problems. Do not request.",
+      "claimIds": [
+        "c13"
+      ]
+    }
+  ],
+  "technical": {
+    "portalUrl": "https://www.klaviyo.com/manage-apps",
+    "authorizeUrl": "https://www.klaviyo.com/oauth/authorize",
+    "tokenUrl": "https://a.klaviyo.com/oauth/token",
+    "redirectRules": "Must exactly match a URL in the app's Redirect URLs list. Several are allowed, separated by a space, tab or new line. The pages checked state no rule on HTTPS or localhost.",
+    "tokenLifetime": "Access token: 1 hour, subject to change, so read expires_in. Refresh token: valid until uninstall, but revoked after 90 days without use. Authorization code: 5 minutes. A refresh token can be used at most 10 times per minute.",
+    "pkce": "required",
+    "claimIds": [
+      "c5",
+      "c10",
+      "c11",
+      "c12",
+      "c19",
+      "c24"
+    ]
+  },
+  "blockers": [
+    {
+      "symptom": "Customers see a warning that the app has not been reviewed by Klaviyo.",
+      "cause": "The app has not been approved through App Marketplace review.",
+      "fix": "Tell early customers to expect it. Get 5 active customer installs, then submit for review.",
+      "claimIds": [
+        "c4",
+        "c6"
+      ]
+    },
+    {
+      "symptom": "403 page: 'Access to www.klaviyo.com was denied.'",
+      "cause": "The person installing does not have the owner, admin or manager role.",
+      "fix": "Ask someone with one of those roles to install the app.",
+      "claimIds": [
+        "c20"
+      ]
+    },
+    {
+      "symptom": "A 403 HTML page is returned from /oauth/token or /oauth/revoke.",
+      "cause": "The request went to klaviyo.com or www.klaviyo.com instead of the API host.",
+      "fix": "Send both calls to https://a.klaviyo.com/oauth/... Only the authorize URL uses www.klaviyo.com.",
+      "claimIds": [
+        "c19"
+      ]
+    },
+    {
+      "symptom": "400 invalid_grant: 'Refresh token has been revoked' or 'Refresh token expired due to inactivity'.",
+      "cause": "The customer uninstalled the app, your app revoked the token, or it went unused for 90 days.",
+      "fix": "Mark the connection as disconnected and ask the customer to reconnect. Refresh idle connections well before 90 days.",
+      "claimIds": [
+        "c12"
+      ]
+    },
+    {
+      "symptom": "429 rate_limit_exceeded on token refresh.",
+      "cause": "The refresh token was used more than 10 times in a minute, often by parallel workers.",
+      "fix": "Cache the access token until it expires and use one refresh lock per connection. Wait one minute before retrying.",
+      "claimIds": [
+        "c24"
+      ]
+    },
+    {
+      "symptom": "The review is rejected or sent back for changes.",
+      "cause": "Common causes are an installation URL that opens a website instead of OAuth, a request for all scopes, an inaccessible testing document or missing forms.",
+      "fix": "Make the URL start OAuth directly, cut unused scopes, share the Google Doc with the review address and submit both forms first.",
+      "claimIds": [
+        "c13",
+        "c17",
+        "c25"
+      ]
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "How long does App Marketplace review take?",
+      "howToFindOut": "Email app.marketplace@klaviyo.com before you submit and ask for the current turnaround."
+    },
+    {
+      "question": "Is there a cap on installs for an unreviewed app?",
+      "howToFindOut": "The pages checked mention no cap. Ask app.marketplace@klaviyo.com to confirm before a large launch."
+    },
+    {
+      "question": "Is there a fee for the review or the listing?",
+      "howToFindOut": "The listing requirements page does not mention fees. Check the Technology Partner Agreement or ask the review team."
+    },
+    {
+      "question": "Are http or localhost redirect URLs accepted?",
+      "howToFindOut": "Add one in Redirect URLs, click Save, and try an install with a test account."
+    },
+    {
+      "question": "What does the security form ask?",
+      "howToFindOut": "Open it from the 'Registration & security' tab on your app's edit page."
+    }
+  ],
+  "reviewKit": "Adapt this for your copy of Klaviyo's testing requirements template. Do not include passwords.\n\nApp name: [APP NAME]\nCompany: [COMPANY LEGAL NAME]\nReview contact: [EMAIL]\n\nWhat the app does\n[APP NAME] lets [TYPE OF USER] connect their Klaviyo account so that our AI agent can [MAIN TASK, e.g. summarise list growth and campaign results]. The agent acts only when [TRIGGER OR USER APPROVAL].\n\nScopes, endpoints and reasons\n- accounts:read: [ENDPOINT]. Identifies the connected account.\n- [SCOPE]: [ENDPOINT]. Used for [FEATURE].\n- [SCOPE]: [ENDPOINT]. Used for [FEATURE].\nWe request no scopes beyond these.\n\nCustomer installs\nWe have [NUMBER, AT LEAST 5] active customer installs with live API activity. None belong to our company or are test accounts.\n\nHow to test the installation\n1. Open [OAUTH INSTALLATION URL]. It starts the OAuth flow directly.\n2. Sign in to [APP NAME] with the test account we have shared with app.marketplace@klaviyo.com.\n3. Approve the requested scopes in Klaviyo.\n4. You return to [PAGE], which shows '[CONNECTED MESSAGE]'.\n\nHow to test the main use case\n1. Go to [PAGE].\n2. Enter [SAMPLE PROMPT OR ACTION].\n3. Expected result: [RESULT IN APP]. In Klaviyo, check [WHERE TO SEE IT].\n\nHow to test denial and uninstall\n1. Start the installation and deny access. Expected result: [ERROR MESSAGE].\n2. Click [DISCONNECT BUTTON] in [APP NAME]. We revoke the refresh token and show the app as disconnected.\n\nData handling\nWe store [DATA] for [PERIOD] in [REGION]. Tokens are [ENCRYPTION METHOD]. We [DO / DO NOT] use Klaviyo data to train models. AI sub-processors: [LIST].\n\nLinks\nDemo video: [YOUTUBE URL]\nSetup guide: [URL]\nPrivacy policy: [URL]\nTerms of Service: [URL]\nSupport: [EMAIL]",
+  "claims": [
+    {
+      "id": "c1",
+      "text": "Only owners, admins and managers can create OAuth apps in Klaviyo.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/create_a_public_oauth_app",
+      "quote": "only owner, admin, and manager roles can create OAuth apps in Klaviyo"
+    },
+    {
+      "id": "c2",
+      "text": "Connecting your own or a test account needs no approval, because app creation is self-serve and unreviewed apps can be installed.",
+      "basis": "inferred",
+      "sourceUrl": null,
+      "quote": null
+    },
+    {
+      "id": "c3",
+      "text": "You can share the installation URL with customers without a marketplace listing.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+      "quote": "Your app does not have to be listed to share and use your installation URL"
+    },
+    {
+      "id": "c4",
+      "text": "Until Klaviyo approves the app, people installing it see a warning that it has not been reviewed.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/submit_your_app_for_review",
+      "quote": "users will receive an OAuth installation warning that your app has not been reviewed"
+    },
+    {
+      "id": "c5",
+      "text": "PKCE is required for both public and confidential clients.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+      "quote": "for both public and confidential client types"
+    },
+    {
+      "id": "c6",
+      "text": "Submission for review requires at least 5 active customer installs.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/submit_your_app_for_review",
+      "quote": "Your app must have at least 5 active customer installs for submission."
+    },
+    {
+      "id": "c7",
+      "text": "Developer accounts and accounts tied to your company do not count towards the 5 installs.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/prepare_your_app",
+      "quote": "any accounts associated with your company do not count towards this requirement"
+    },
+    {
+      "id": "c8",
+      "text": "The accounts:read scope is mandatory for every app.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/create_a_public_oauth_app",
+      "quote": "is required by default and must remain in your scopes list"
+    },
+    {
+      "id": "c9",
+      "text": "Apps must request the least permissive scope set possible.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/create_a_public_oauth_app",
+      "quote": "you must use the least permissive scope set possible"
+    },
+    {
+      "id": "c10",
+      "text": "Authorization codes expire after 5 minutes.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+      "quote": "The authorization code expires in 5 minutes."
+    },
+    {
+      "id": "c11",
+      "text": "The redirect_uri must exactly match a URL on the app's allowlist.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+      "quote": "This must exactly match a URL that has been entered in the allowlist"
+    },
+    {
+      "id": "c12",
+      "text": "A refresh token is revoked after 90 days without use.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+      "quote": "If a refresh token is not used after 90 days, it is revoked."
+    },
+    {
+      "id": "c13",
+      "text": "Requesting access to all scopes is listed among common review problems.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/pass_your_app_review",
+      "quote": "The app requests access to all scopes."
+    },
+    {
+      "id": "c14",
+      "text": "The listing must link to Terms of Service and a privacy policy.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/klaviyo_app_listing_requirements",
+      "quote": "Terms of Service and Privacy Policy"
+    },
+    {
+      "id": "c15",
+      "text": "The logo must be an SVG of 48 by 48 pixels.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/klaviyo_app_listing_requirements",
+      "quote": "Your logo must be in SVG format, with dimensions of 48px by 48px."
+    },
+    {
+      "id": "c16",
+      "text": "Submissions need a recorded demo of the app's use cases.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/prepare_your_app",
+      "quote": "A recorded demo of the use cases of your app."
+    },
+    {
+      "id": "c17",
+      "text": "Apps must pass a security review.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/prepare_your_app",
+      "quote": "Apps must pass our security review."
+    },
+    {
+      "id": "c18",
+      "text": "New Klaviyo test accounts start on the free plan.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/create_a_test_account",
+      "quote": "New test accounts start on the free plan"
+    },
+    {
+      "id": "c19",
+      "text": "Token and revoke calls must go to a.klaviyo.com, not www.klaviyo.com.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+      "quote": "started blocking all OAuth token traffic"
+    },
+    {
+      "id": "c20",
+      "text": "Only owners, admins and managers can authorize an app; other roles get a 403 page.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/troubleshoot_oauth_errors",
+      "quote": "Access to www.klaviyo.com was denied"
+    },
+    {
+      "id": "c21",
+      "text": "An app submitted without the registration and security forms is rejected.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/submit_your_app_for_review",
+      "quote": "without submitting these forms, your app will be rejected"
+    },
+    {
+      "id": "c22",
+      "text": "Klaviyo emails the review result: approved, rejected or changes needed.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/submit_your_app_for_review",
+      "quote": "will review your submission and follow up via email if the app has been approved"
+    },
+    {
+      "id": "c23",
+      "text": "Changes to the app, including its listing, require resubmission for review.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/submit_your_app_for_review",
+      "quote": "have to resubmit your app for review"
+    },
+    {
+      "id": "c24",
+      "text": "A refresh token can be used at most 10 times per minute.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+      "quote": "Refresh token can only be called 10 times per minute maximum."
+    },
+    {
+      "id": "c25",
+      "text": "The installation URL must start the OAuth flow directly.",
+      "basis": "documented",
+      "sourceUrl": "https://developers.klaviyo.com/en/docs/pass_your_app_review",
+      "quote": "The installation URL must kick off the OAuth flow directly."
+    }
+  ],
+  "slug": "klaviyo",
+  "verification": {
+    "checkedAt": "2026-12-27T08:35:11.703Z",
+    "claims": {
+      "c1": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c2": {
+        "result": "inferred",
+        "detail": "The agent's judgement, not a provider statement."
+      },
+      "c3": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c4": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c5": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c6": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c7": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c8": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c9": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c10": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c11": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c12": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c13": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c14": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c15": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c16": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c17": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c18": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c19": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c20": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c21": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c22": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c23": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c24": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      },
+      "c25": {
+        "result": "confirmed",
+        "detail": "The quoted words are on the cited page."
+      }
+    },
+    "probes": [
+      {
+        "name": "Developer portal",
+        "target": "https://www.klaviyo.com/manage-apps",
+        "outcome": "pass",
+        "detail": "The page loads. It may still ask you to sign in before you can create an app."
+      },
+      {
+        "name": "Authorize endpoint",
+        "target": "https://www.klaviyo.com/oauth/authorize",
+        "outcome": "pass",
+        "detail": "Answered HTTP 200 for a made-up client id, and differently for a made-up address."
+      },
+      {
+        "name": "Token endpoint",
+        "target": "https://a.klaviyo.com/oauth/token",
+        "outcome": "pass",
+        "detail": "Rejected made-up credentials with \"invalid_client\" (HTTP 400), as a token endpoint should."
+      }
+    ]
+  },
+  "meta": {
+    "createdAt": "2026-12-27T08:28:42.323Z",
+    "origin": "live",
+    "engine": "cli:claude-opus-5-6",
+    "durationMs": 121809,
+    "repair": null,
+    "corrections": []
+  }
+}
