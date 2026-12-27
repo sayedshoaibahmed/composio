@@ -89,6 +89,25 @@ function readPage(body: string) {
   return { visible: normalize(body.replace(/\n\s*\n|\||\n\s*[-*#]\s/g, ` ${BREAK} `)), hidden: () => "", hasScript: false };
 }
 
+/** The page as an agent should read it: the same text the quote check sees, plus links. */
+export function readableText(body: string, base: string): { text: string; links: string[] } {
+  const isHtml = /<(html|head|body|main|div|p|script)\b/i.test(body.slice(0, 5000));
+  if (!isHtml) return { text: body, links: [] };
+  const { text, scripts } = readHtml(body);
+  const tidy = (s: string) => decodeHTML(s).replace(/[^\S\n]+/g, " ").replace(/\s*\u2016[\s\u2016]*/g, "\n").trim();
+  let out = tidy(text);
+  if (out.length < 500) out = `${out}\n${tidy(scriptText(scripts))}`.trim();
+  const links = new Set<string>();
+  for (const m of body.matchAll(/<a\s[^>]{0,300}?href=["']([^"'\s>]{1,300})["']/gi)) {
+    try {
+      const u = new URL(decodeHTML(m[1]), base);
+      u.hash = "";
+      if (/^https?:$/.test(u.protocol)) links.add(u.href);
+    } catch {}
+  }
+  return { text: out, links: [...links] };
+}
+
 const trimBreaks = (q: string) => q.replace(/^[ \u2016]+|[ \u2016]+$/g, "");
 
 export function containsQuote(body: string, quote: string) {

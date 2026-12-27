@@ -5,12 +5,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { DraftSchema, draftProblems, type Draft } from "./schema";
 import { SYSTEM } from "./prompt";
+import { runGemini } from "./gemini";
 
 export type Activity = { kind: "search" | "open" | "note"; text: string };
-export type EngineName = "api" | "cli" | "none";
-type RunArgs = { prompt: string; signal: AbortSignal; onActivity: (a: Activity) => void };
+export type EngineName = "gemini" | "api" | "cli" | "none";
+export type RunArgs = { prompt: string; signal: AbortSignal; onActivity: (a: Activity) => void };
 
-const WRITING: Activity = { kind: "note", text: "Writing the guide from what it read" };
+export const WRITING: Activity = { kind: "note", text: "Writing the guide from what it read" };
 
 /** An error whose message is safe and useful to show to the person waiting. */
 export class UserError extends Error {}
@@ -20,16 +21,19 @@ const EFFORT = (["low", "medium", "high"] as const).find((e) => e === process.en
 
 export function engineName(): EngineName {
   const choice = process.env.AGENT_ENGINE;
-  if (choice === "api" || choice === "cli" || choice === "none") return choice;
+  if (choice === "gemini" || choice === "api" || choice === "cli" || choice === "none") return choice;
+  if (process.env.GEMINI_API_KEY) return "gemini";
   if (process.env.ANTHROPIC_API_KEY) return "api";
   // The CLI runs on the developer's own Claude sign-in, so it is never picked on a server.
   return process.env.NODE_ENV === "production" ? "none" : "cli";
 }
 
-export function runEngine(args: RunArgs): Promise<Draft> {
+/** Returns the draft and the model that wrote it. */
+export async function runEngine(args: RunArgs): Promise<{ draft: Draft; model: string }> {
   const e = engineName();
-  if (e === "api") return runApi(args);
-  if (e === "cli") return runCli(args);
+  if (e === "gemini") return runGemini(args);
+  if (e === "api") return { draft: await runApi(args), model: MODEL };
+  if (e === "cli") return { draft: await runCli(args), model: MODEL };
   throw new UserError("Live research is not switched on for this deployment.");
 }
 
@@ -206,7 +210,7 @@ function cliOnce({ prompt, signal, onActivity }: RunArgs): Promise<unknown> {
       }
     });
     child.on("error", (e: NodeJS.ErrnoException) =>
-      reject(e.code === "ENOENT" ? new UserError("No ANTHROPIC_API_KEY is set and the Claude CLI was not found.") : e),
+      reject(e.code === "ENOENT" ? new UserError("No GEMINI_API_KEY or ANTHROPIC_API_KEY is set, and the Claude CLI was not found.") : e),
     );
     child.on("close", (code) => {
       if (output && !failure) return resolve(output);

@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   }
 
   const key = hostOf(app) ?? (slugify(app) || app.toLowerCase());
-  if (engineName() === "none") return fail(503, "We have no guide for this app yet, and the research agent is off on this public site because it needs a paid API key. It runs locally: see the README. Guides it wrote are listed below under “Researched live by the agent”.");
+  if (engineName() === "none") return fail(503, "We have no guide for this app yet, and the research agent is off on this site because no API key is set. It also runs locally: see the README. Guides it wrote are listed under “Researched live by the agent”.");
   const kit = findToolkit(app);
   let job: Job;
   try {

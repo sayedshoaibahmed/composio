@@ -1,6 +1,9 @@
 /** npm run guide -- "App name or website": runs the live agent from the terminal. */
+import { existsSync } from "node:fs";
 import { generateGuide } from "../lib/pipeline";
 import { saveLive, slugify } from "../lib/store";
+
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const app = process.argv.slice(2).join(" ").trim();
 if (!app) throw new Error('usage: npm run guide -- "App name"');

@@ -10,6 +10,7 @@ COMPLETED means written. VERIFIED means exercised, with the result in `verificat
 | 4 | Safe fetch, quote checks, probes | Lead | 2 | VERIFIED |
 | 5 | Agent engine, CLI | Lead | 2 | VERIFIED |
 | 6 | Agent engine, Anthropic API | Lead | 2 | COMPLETED, run only against a stand-in server |
+| 6b | Agent engine, Gemini free tier | Lead | 2 | COMPLETED, not yet run with a real key |
 | 7 | Pages, API route, storage | Lead | 4, 5 | VERIFIED (disk), COMPLETED (Redis) |
 | 8 | Live runs and failure cases | Lead | 7 | VERIFIED |
 | 9 | Code review and fact checks | Three independent agents | 3, 7 | VERIFIED |

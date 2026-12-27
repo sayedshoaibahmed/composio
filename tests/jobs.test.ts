@@ -13,7 +13,7 @@ vi.mock("../lib/engine", async (original) => ({
     engine.runs++;
     await new Promise((r) => setTimeout(r, engine.delay));
     if (engine.next instanceof Error) throw engine.next;
-    return structuredClone(engine.next);
+    return { draft: structuredClone(engine.next), model: "test" };
   },
 }));
 const { joinOrStart, Refused, slugForDraft } = await import("../lib/jobs");

@@ -1,4 +1,4 @@
-import { engineName, MODEL, runEngine, UserError, type Activity } from "./engine";
+import { engineName, runEngine, UserError, type Activity } from "./engine";
 import { researchPrompt, repairPrompt, type Failure } from "./prompt";
 import type { Draft, Guide, Verification } from "./schema";
 import { verify } from "./verify";
@@ -41,8 +41,9 @@ export async function generateGuide(app: string, o: Options): Promise<Guide> {
 
   o.onProgress({ type: "stage", stage: "research" });
   let draft: Draft;
+  let model: string;
   try {
-    draft = await runEngine({ prompt: researchPrompt(app, today(), o.hint), signal, onActivity });
+    ({ draft, model } = await runEngine({ prompt: researchPrompt(app, today(), o.hint), signal, onActivity }));
   } catch (e) {
     if (signal.aborted) throw new UserError("Research took too long and was stopped. Try again, or use the app's full website address.");
     throw e;
@@ -58,7 +59,7 @@ export async function generateGuide(app: string, o: Options): Promise<Guide> {
   report(draft, first);
   const build = (d: Draft, v: Verification, slug: string, repair: Guide["meta"]["repair"]): Guide => ({
     ...d, slug, verification: v,
-    meta: { createdAt: new Date().toISOString(), origin: "live", engine: `${engineName()}:${MODEL}`, durationMs: Date.now() - started, repair, askedAs: [app], corrections: [] },
+    meta: { createdAt: new Date().toISOString(), origin: "live", engine: `${engineName()}:${model}`, durationMs: Date.now() - started, repair, askedAs: [app], corrections: [] },
   });
   const slug = await o.slugFor(draft);
   let guide = build(draft, first, slug, null);
@@ -68,7 +69,7 @@ export async function generateGuide(app: string, o: Options): Promise<Guide> {
   if (failed.length && Date.now() - started < budget * 0.65) {
     o.onProgress({ type: "stage", stage: "repair" });
     try {
-      const fixed = await runEngine({ prompt: repairPrompt(draft, failed, today()), signal, onActivity });
+      const { draft: fixed } = await runEngine({ prompt: repairPrompt(draft, failed, today()), signal, onActivity });
       const second = await verify(fixed);
       const before = tally(draft, first);
       const after = tally(fixed, second);

@@ -4,7 +4,7 @@ Look up an app your users want to connect. Get a guide that says how hard it is 
 
 **Live link:** https://composio-dusky-nine.vercel.app
 
-The public site has five fact-checked guides and four guides the agent wrote in live runs (Xero, Klaviyo, Jobber, Hacker News). **Researching a new app is off there**, because it needs a paid API key. It works locally with a Claude sign-in and no key: follow [Run it](#run-it).
+The public site has five fact-checked guides and four guides the agent wrote in live runs (Xero, Klaviyo, Jobber, Hacker News). **Researching a new app is off there**, because no API key is set. It works locally: follow [Run it](#run-it).
 
 ## Run it
 
@@ -18,7 +18,8 @@ npm run dev        # http://localhost:3000
 The library works straight away. Live research needs one of these:
 
 - the [Claude CLI](https://code.claude.com/docs) signed in: `claude auth login`. No key needed, local use only.
-- `ANTHROPIC_API_KEY` in `.env.local` (copy `.env.example`).
+- `GEMINI_API_KEY` in `.env.local`, free from [Google AI Studio](https://aistudio.google.com/apikey). Works locally and hosted. `TAVILY_API_KEY` is optional and raises the search limit.
+- `ANTHROPIC_API_KEY` in `.env.local`, paid.
 
 ```bash
 npm test                      # unit tests
@@ -46,13 +47,24 @@ npm run toolkits              # refresh Composio's list of 1,089 OAuth toolkits
 
 More in [docs/architecture.md](docs/architecture.md). What was tested, corrected and left unproven is in [docs/verification-report.md](docs/verification-report.md).
 
+## Engines
+
+| Engine | Cost | Search and page reading | Tried for real? |
+|---|---|---|---|
+| Claude CLI | Claude plan, local only | Claude's own tools | Yes, all sample guides |
+| Gemini | Free tier | Tavily search, our own page reader | Not yet with a real key. Search and page reading were tried on real pages |
+| Anthropic API | Paid | Anthropic's server tools | Not with a real key |
+
+All three hand in the same guide format and go through the same checks. On Gemini's free tier, Google may use the prompts to improve its products. They contain only the app name and public web pages.
+
 ## Limitations
 
 - No OAuth app was registered and no review was submitted. That needs someone's identity and acceptance of terms. Steps come from documentation plus endpoint requests.
 - A confirmed quote proves the page says it, not that the agent understood it or that the provider still behaves that way. The five library guides had a separate fact-check. Live guides did not.
 - Some provider pages need JavaScript or block automated requests. Those facts are labelled as unreadable.
 - Work estimates are judgement.
-- The Anthropic API engine and Redis storage are type-checked but have not been run, because no keys were available. The live runs used the CLI engine on a laptop. The public site runs without either.
+- The Gemini and Anthropic engines and Redis storage have not been run with real keys. The live runs used the CLI engine on a laptop.
+- The free Gemini engine depends on daily and per-minute limits that Google shows only inside AI Studio. At a limit it moves to another free model, then says so.
 - Live guides are public to anyone with the link and are listed on the home page.
 
 ## Deploy
@@ -60,7 +72,7 @@ More in [docs/architecture.md](docs/architecture.md). What was tested, corrected
 On Vercel:
 
 1. Import the repository.
-2. To research new apps on the site, add `ANTHROPIC_API_KEY`. Skip this and step 3 to publish the existing guides only.
+2. To research new apps on the site, add `GEMINI_API_KEY` (free) or `ANTHROPIC_API_KEY`. Skip this and step 3 to publish the existing guides only.
 3. Add an Upstash Redis store from the Vercel marketplace. Without it, live guides disappear when the server restarts.
 4. Deploy. If you added a key, research one app to confirm the API engine works.
 

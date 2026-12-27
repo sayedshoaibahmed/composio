@@ -65,7 +65,7 @@ Still open is listed under "Still uncertain" on each guide. Examples: whether Sl
 
 | Command | Result |
 |---|---|
-| `npm test` | 39 passed |
+| `npm test` | 49 passed |
 | `npm run typecheck` | no errors |
 | `npm run build` | succeeds, no warnings |
 | `npm audit` | 0 vulnerabilities |
@@ -73,6 +73,7 @@ Still open is listed under "Still uncertain" on each guide. Examples: whether Sl
 
 ## Not verified
 
+- The Gemini engine with a real key. It is tested against replies built from Google's documentation, plus real Tavily searches and real pages.
 - The Anthropic API with a real key, Redis with a real database, and live research on a deployed site.
 - Registering an app, passing a review, or connecting an account.
 - Whether a guide's work estimate matches what a developer experiences.
