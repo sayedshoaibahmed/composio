@@ -57,6 +57,7 @@ Five complete or partial runs with a real key, each read against the provider's 
 | Calendly, 8 of 8 quotes | Wrote Composio's callback as `backend.calendly.dev`, which would send login codes to a stranger | The address is always replaced with the real one |
 | Same | Called "no review required" documented. The quote was about something else | A documented wait needs a quote about review or time. Otherwise the guide says "No review documented" and lists it as uncertain |
 | Zoom, 12 of 12 quotes | Said the wait was 7 to 84 days, documented. Zoom's pages say a reply within 5 business days | A documented wait cannot be longer than its quotes support |
+| Pipedrive, first run on the public site | Research finished, 10 of 12 quotes, then the guide was lost because no storage was connected | The site refuses before starting when it cannot save |
 | Several | The newest free models refused or took 40 seconds and more a reply | Faster models first, a 60 second limit per reply, and a rest before a busy model is asked again |
 
 After the fixes Calendly was rerun: 140 seconds, 12 of 15 quotes found, the other three labelled. The Zoom fix is covered by a test using the real quote; Zoom itself was not rerun.
