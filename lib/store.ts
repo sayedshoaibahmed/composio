@@ -28,6 +28,8 @@ async function redis<T>(...command: (string | number)[]): Promise<T> {
   return (await r.json()).result as T;
 }
 const hasRedis = Boolean(redisUrl && redisToken);
+/** Vercel's disk is read-only, so without Redis a finished guide would be lost. */
+export const canSave = hasRedis || !process.env.VERCEL;
 
 async function readDir(dir: string): Promise<Guide[]> {
   let files: string[];

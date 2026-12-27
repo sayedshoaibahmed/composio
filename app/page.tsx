@@ -4,7 +4,7 @@ import { engineName } from "@/lib/engine";
 import { findToolkit, TOOLKITS } from "@/lib/find";
 import { approvalLabel, day, DIFFICULTY, evidence, minutes, wait } from "@/lib/format";
 import type { Guide } from "@/lib/schema";
-import { libraryGuides, liveGuides } from "@/lib/store";
+import { canSave, libraryGuides, liveGuides } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 const ORDER = { easy: 0, moderate: 1, hard: 2, blocked: 3 };
@@ -47,7 +47,7 @@ export default async function Home() {
       <section className="hero">
         <h1>Will your OAuth app take an hour or a month?</h1>
         <p className="lede">Look up an app your users want to connect. See the wait, the work and the usual blockers before you start, then follow the steps.</p>
-        <Finder entries={entries} live={engineName() !== "none"} />
+        <Finder entries={entries} live={engineName() !== "none" && canSave} />
       </section>
       <Table guides={library} caption="Library, easiest first" />
       {live.length > 0 && <><Table guides={live.slice(0, 20)} caption="Researched live by the agent" /><p className="dim">Newest {day(live[0].meta.createdAt)}. Live guides pass the same automatic checks, but nobody has reviewed them.</p></>}

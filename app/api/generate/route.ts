@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { engineName } from "@/lib/engine";
 import { cleanInput, findGuide, findToolkit, hostOf } from "@/lib/find";
 import { joinOrStart, Refused, type Job, type JobEvent } from "@/lib/jobs";
-import { slugify } from "@/lib/store";
+import { canSave, slugify } from "@/lib/store";
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -35,6 +35,7 @@ export async function POST(req: Request) {
 
   const key = hostOf(app) ?? (slugify(app) || app.toLowerCase());
   if (engineName() === "none") return fail(503, "We have no guide for this app yet, and the research agent is off on this site because no API key is set. It also runs locally: see the README. Guides it wrote are listed under “Researched live by the agent”.");
+  if (!canSave) return fail(503, "New guides cannot be saved on this site yet because its storage is not connected. Existing guides still open.");
   const kit = findToolkit(app);
   let job: Job;
   try {

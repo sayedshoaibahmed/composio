@@ -8,7 +8,7 @@ import { findToolkit, TOOLKITS_DATE } from "@/lib/find";
 import { ACTOR, approvalLabel, day, DIFFICULTY, evidence, minutes, RESULT, siteUrl, wait } from "@/lib/format";
 import { agentBrief } from "@/lib/markdown";
 import type { Guide } from "@/lib/schema";
-import { getGuide } from "@/lib/store";
+import { canSave, getGuide } from "@/lib/store";
 
 type Props = { params: Promise<{ slug: string }> };
 const load = cache(getGuide);
@@ -125,7 +125,7 @@ export default async function GuidePage({ params }: Props) {
           const v = g.verification.claims[x.id] ?? { result: "quote_missing" as const, detail: "" };
           return <li key={x.id} id={x.id}><p>{x.text}</p>{x.quote && <blockquote>{x.quote}</blockquote>}<p><span className="result" data-r={v.result} title={v.detail}>{RESULT[v.result]}</span> {x.sourceUrl && <a href={x.sourceUrl} rel="noreferrer">{x.sourceUrl.replace(/^https?:\/\/(www\.)?/, "")}</a>}</p></li>;
         })}</ol></details>
-        {engineName() !== "none" && <Again app={g.app.name} />}
+        {engineName() !== "none" && canSave && <Again app={g.app.name} />}
       </section>
     </article>
   );
