@@ -1,3 +1,4 @@
+import { approvalUnsourced } from "./schema";
 import type { ClaimResult, Draft, Guide } from "./schema";
 
 const span = (a: number, b: number, unit: string) => {
@@ -27,7 +28,7 @@ export const APPROVAL: Record<Draft["approval"], string> = {
 };
 /** An app without OAuth must never read as "no approval needed". */
 export const approvalLabel = (g: Draft) =>
-  g.oauthSupport === "yes" ? APPROVAL[g.approval] : g.oauthSupport === "no" ? "No OAuth app available" : "OAuth support unclear";
+  g.oauthSupport === "yes" ? (approvalUnsourced(g) ? "No review documented" : APPROVAL[g.approval]) : g.oauthSupport === "no" ? "No OAuth app available" : "OAuth support unclear";
 export const RESULT: Record<ClaimResult, string> = {
   confirmed: "Quote found on source", unreachable: "Source not readable by our checker",
   quote_missing: "Quote not found on source", inferred: "Agent's judgement",

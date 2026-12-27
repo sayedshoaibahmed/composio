@@ -48,6 +48,19 @@ The full list is on each guide and at `/evidence`. The live agent's instructions
 
 Still open is listed under "Still uncertain" on each guide. Examples: whether Slack acts against paid apps that never apply, LinkedIn's review time for Community Management, and the real price of Google's assessment.
 
+## The free Gemini engine
+
+Five complete or partial runs with a real key, each read against the provider's own pages. A full score on quotes did not mean a safe guide:
+
+| Run | What it got wrong | Fix, in code rather than in the prompt |
+|---|---|---|
+| Calendly, 8 of 8 quotes | Wrote Composio's callback as `backend.calendly.dev`, which would send login codes to a stranger | The address is always replaced with the real one |
+| Same | Called "no review required" documented. The quote was about something else | A documented wait needs a quote about review or time. Otherwise the guide says "No review documented" and lists it as uncertain |
+| Zoom, 12 of 12 quotes | Said the wait was 7 to 84 days, documented. Zoom's pages say a reply within 5 business days | A documented wait cannot be longer than its quotes support |
+| Several | The newest free models refused or took 40 seconds and more a reply | Faster models first, a 60 second limit per reply, and a rest before a busy model is asked again |
+
+After the fixes Calendly was rerun: 140 seconds, 12 of 15 quotes found, the other three labelled. The Zoom fix is covered by a test using the real quote; Zoom itself was not rerun.
+
 ## Defects found and fixed
 
 | Found by | Problem | Fix |
@@ -65,7 +78,7 @@ Still open is listed under "Still uncertain" on each guide. Examples: whether Sl
 
 | Command | Result |
 |---|---|
-| `npm test` | 49 passed |
+| `npm test` | 57 passed |
 | `npm run typecheck` | no errors |
 | `npm run build` | succeeds, no warnings |
 | `npm audit` | 0 vulnerabilities |
@@ -73,7 +86,6 @@ Still open is listed under "Still uncertain" on each guide. Examples: whether Sl
 
 ## Not verified
 
-- The Gemini engine with a real key. It is tested against replies built from Google's documentation, plus real Tavily searches and real pages.
 - The Anthropic API with a real key, Redis with a real database, and live research on a deployed site.
 - Registering an app, passing a review, or connecting an account.
 - Whether a guide's work estimate matches what a developer experiences.

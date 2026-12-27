@@ -18,7 +18,7 @@ npm run dev        # http://localhost:3000
 The library works straight away. Live research needs one of these:
 
 - the [Claude CLI](https://code.claude.com/docs) signed in: `claude auth login`. No key needed, local use only.
-- `GEMINI_API_KEY` in `.env.local`, free from [Google AI Studio](https://aistudio.google.com/apikey). Works locally and hosted. `TAVILY_API_KEY` is optional and raises the search limit.
+- `GEMINI_API_KEY` in `.env.local`, free from [Google AI Studio](https://aistudio.google.com/apikey). Works locally and hosted. Add a free `TAVILY_API_KEY` from [Tavily](https://app.tavily.com) too: without it, search stops for ten minutes after a few queries.
 - `ANTHROPIC_API_KEY` in `.env.local`, paid.
 
 ```bash
@@ -33,7 +33,7 @@ npm run toolkits              # refresh Composio's list of 1,089 OAuth toolkits
 
 ## What to try
 
-1. Compare **GitHub** (no approval), **QuickBooks** (questionnaire before any live company), **LinkedIn** (depends on the product), **Gmail** (review and yearly security assessment) and **Slack** (selling requires Marketplace approval).
+1. Compare **GitHub** (no review documented), **QuickBooks** (questionnaire before any live company), **LinkedIn** (depends on the product), **Gmail** (review and yearly security assessment) and **Slack** (selling requires Marketplace approval).
 2. Running locally, type an app that is not there. Expect about three minutes.
 3. On a guide, use **Copy brief for your agent** and paste it into a coding agent. It gets the steps it can do and stops at the ones that need you.
 
@@ -52,7 +52,7 @@ More in [docs/architecture.md](docs/architecture.md). What was tested, corrected
 | Engine | Cost | Search and page reading | Tried for real? |
 |---|---|---|---|
 | Claude CLI | Claude plan, local only | Claude's own tools | Yes, all sample guides |
-| Gemini | Free tier | Tavily search, our own page reader | Not yet with a real key. Search and page reading were tried on real pages |
+| Gemini | Free tier | Tavily search, our own page reader | Yes, Calendly and Zoom in about two minutes each |
 | Anthropic API | Paid | Anthropic's server tools | Not with a real key |
 
 All three hand in the same guide format and go through the same checks. On Gemini's free tier, Google may use the prompts to improve its products. They contain only the app name and public web pages.
@@ -63,8 +63,8 @@ All three hand in the same guide format and go through the same checks. On Gemin
 - A confirmed quote proves the page says it, not that the agent understood it or that the provider still behaves that way. The five library guides had a separate fact-check. Live guides did not.
 - Some provider pages need JavaScript or block automated requests. Those facts are labelled as unreadable.
 - Work estimates are judgement.
-- The Gemini and Anthropic engines and Redis storage have not been run with real keys. The live runs used the CLI engine on a laptop.
-- The free Gemini engine depends on daily and per-minute limits that Google shows only inside AI Studio. At a limit it moves to another free model, then says so.
+- The Anthropic API engine and Redis storage have not been run with real keys. The sample guides came from the CLI engine on a laptop.
+- The free Gemini engine writes shorter guides than Claude, and it runs out. The best free model allowed 20 requests a day when tried, about two guides. After that the run moves to another free model, and when all are used up it says so.
 - Live guides are public to anyone with the link and are listed on the home page.
 
 ## Deploy

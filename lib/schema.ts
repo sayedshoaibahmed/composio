@@ -119,6 +119,34 @@ export type Guide = Draft & {
 };
 
 /** Rules that a JSON schema cannot express. Returned to the agent as fixable messages. */
+/** "No approval" is often just "we did not see one". True when no quote actually says so. */
+export function approvalUnsourced(d: Draft): boolean {
+  if (d.approval !== "none" || d.oauthSupport !== "yes") return false;
+  const says = /\b(no|not|without|never|isn't|doesn't|don't)\b[^.]{0,60}\b(review|approv|verif)|\b(review|approv|verif)\w*\b[^.]{0,40}\b(not|isn't|optional)\b/i;
+  return !d.claims.some((c) => c.basis === "documented" && c.quote && says.test(c.quote));
+}
+
+/** Says so plainly on the guide, whatever the agent wrote. */
+export function cautious(d: Draft): Draft {
+  if (!approvalUnsourced(d) || d.unknowns.some((u) => /review|approv/i.test(u.question))) return d;
+  return {
+    ...d,
+    approvalNote: `No page we read says whether a review is needed, so confirm before you promise a launch date. The agent's own reading: ${d.approvalNote}`,
+    unknowns: [{ question: `Does ${d.app.name} review apps before customers can connect?`, howToFindOut: "The pages we read describe no review, but none says there isn't one. Ask developer support, or create a production app and connect an account outside your organisation." }, ...d.unknowns],
+  };
+}
+
+const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const IN_DAYS: Record<string, number> = { minute: 1 / 1440, hour: 1 / 24, day: 1, week: 7, month: 31 };
+/** The longest wait a text names, in calendar days. Null when it names none. */
+export function longestWait(text: string): number | null {
+  const plain = text.toLowerCase().replace(new RegExp(`\\b(${WORDS.join("|")})\\b`, "g"), (w) => String(WORDS.indexOf(w)));
+  const found = [...plain.matchAll(/(\d+(?:\.\d+)?)[\s-]*(business|working)?[\s-]*(minute|hour|day|week|month)s?\b/g)].map((m) => Number(m[1]) * IN_DAYS[m[3]] * (m[2] ? 1.4 : 1));
+  return found.length ? Math.max(...found) : null;
+}
+
+const ABOUT_WAITING = /review|approv|verif|certif|assess|audit|\b(minute|hour|day|week|month)s?\b|immediate|instant|right away|straight away/i;
+
 export function draftProblems(d: Draft): string[] {
   if (d.identity !== "found") return []; // nothing will be published
   const out: string[] = [];
@@ -146,6 +174,16 @@ export function draftProblems(d: Draft): string[] {
     if (s.waitDays && s.waitDays.min > s.waitDays.max) out.push(`timeline.${k}: waitDays min is above max`);
     if (s.basis === "documented" && !d.claims.some((c) => s.claimIds.includes(c.id) && c.basis === "documented"))
       out.push(`timeline.${k}: a documented wait needs a documented supporting claim`);
+    else if (s.basis === "documented" && !d.claims.some((c) => s.claimIds.includes(c.id) && ABOUT_WAITING.test(`${c.quote} ${c.text}`)))
+      out.push(`timeline.${k}: none of the supporting quotes talk about review, approval or time. Cite one that does, or set basis to "estimated" and say in the note that the provider documents no review time`);
+  }
+  for (const [k, s] of Object.entries(d.timeline)) {
+    if (s.basis !== "documented" || !s.waitDays || s.waitDays.max < 1) continue;
+    const quotes = d.claims.filter((c) => s.claimIds.includes(c.id) && c.basis === "documented").map((c) => c.quote ?? "");
+    const most = Math.max(...quotes.map((q) => longestWait(q) ?? 0));
+    // Room for rounding and weekends, not for an invented upper end.
+    if (s.waitDays.max > most * 1.5 + 2)
+      out.push(`timeline.${k}: waitDays goes up to ${s.waitDays.max}, but the supporting quotes ${most ? `name at most about ${Math.ceil(most)} calendar days` : "name no length of time"}. Use what the quotes say, or set basis to "estimated" and explain the guess in the note`);
   }
   if (d.oauthSupport === "yes" && d.steps.length === 0) out.push("steps is empty although OAuth is supported");
   if (d.claims.length === 0) out.push("claims is empty");

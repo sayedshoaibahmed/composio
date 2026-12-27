@@ -3,8 +3,8 @@ import { createInterface } from "node:readline";
 import { tmpdir } from "node:os";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { DraftSchema, draftProblems, type Draft } from "./schema";
-import { SYSTEM } from "./prompt";
+import { cautious, DraftSchema, draftProblems, type Draft } from "./schema";
+import { CALLBACK, SYSTEM } from "./prompt";
 import { runGemini } from "./gemini";
 
 export type Activity = { kind: "search" | "open" | "note"; text: string };
@@ -37,9 +37,13 @@ export async function runEngine(args: RunArgs): Promise<{ draft: Draft; model: s
   throw new UserError("Live research is not switched on for this deployment.");
 }
 
+/** A wrong host here would send people's login codes to a stranger, so the address is never
+ *  left to the model. A real run wrote backend.calendly.dev. */
+export const fixCallback = (s: string) => s.replace(/https?:\/\/[^\s"'<>()`]*\/toolkits\/auth\/callback/gi, CALLBACK);
+
 /** Models sometimes escape quotes twice, leaving \\" in the text people read. */
 export function unescapeDeep(v: unknown): unknown {
-  if (typeof v === "string") return v.replace(/\\"/g, '"');
+  if (typeof v === "string") return fixCallback(v.replace(/\\"/g, '"'));
   if (Array.isArray(v)) return v.map(unescapeDeep);
   if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unescapeDeep(x)]));
   return v;
@@ -49,7 +53,7 @@ export function check(input: unknown): { ok: true; draft: Draft } | { ok: false;
   const parsed = DraftSchema.safeParse(unescapeDeep(input));
   if (!parsed.success) return { ok: false, problems: z.prettifyError(parsed.error) };
   const problems = draftProblems(parsed.data);
-  return problems.length ? { ok: false, problems: problems.join("\n") } : { ok: true, draft: parsed.data };
+  return problems.length ? { ok: false, problems: problems.join("\n") } : { ok: true, draft: cautious(parsed.data) };
 }
 
 export function draftJsonSchema() {
