@@ -105,7 +105,7 @@ export function Finder({ entries, live }: { entries: Entry[]; live: boolean }) {
         </div>
       </form>
       <p id="app-msg" className={error ? "error" : "dim"} role={error ? "alert" : undefined}>
-        {error ?? (live ? "If we don't have it yet, an agent researches it while you watch." : "Live research is off on this deployment. Library guides still open.")}
+        {error ?? (live ? "If we don't have it yet, an agent researches it while you watch." : "Search the guides below. The agent that researches new apps is off on this public site and runs locally.")}
       </p>
       {hits.length > 0 && (
         <ul className="hits" aria-label="Matching apps">

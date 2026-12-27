@@ -17,7 +17,7 @@
 | R9 Attempted setup | `lib/verify.ts` | Requests to portals, authorize and token endpoints | VERIFIED within that limit; no app was registered |
 | R10 Tested, sourced, uncertain | labels, `/evidence` | Browser | VERIFIED |
 | R11 Sample checked | below | Three independent fact-checkers | VERIFIED |
-| R12 Link, repository, README | README | | Link and hosted repository need the owner's accounts |
+| R12 Link, repository, README | README | Every page of https://composio-dusky-nine.vercel.app requested signed out; search by name and by URL | VERIFIED. Researching new apps is off on the public site |
 | R13 No credentials | whole repository | Pattern scan | VERIFIED |
 
 ## Live runs
@@ -73,7 +73,7 @@ Still open is listed under "Still uncertain" on each guide. Examples: whether Sl
 
 ## Not verified
 
-- The Anthropic API with a real key, Redis with a real database, and any deployment.
+- The Anthropic API with a real key, Redis with a real database, and live research on a deployed site.
 - Registering an app, passing a review, or connecting an account.
 - Whether a guide's work estimate matches what a developer experiences.
 - Safari, Firefox and screen readers.

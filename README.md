@@ -2,7 +2,9 @@
 
 Look up an app your users want to connect. Get a guide that says how hard it is to set up your OAuth app, how long approval takes, what usually goes wrong, and what to do next. If the app is not in the library, an agent researches it while you watch and gives you a link to share.
 
-**Live link:** not deployed yet, see [Deploy](#deploy).
+**Live link:** https://composio-dusky-nine.vercel.app
+
+The public site has five fact-checked guides and four guides the agent wrote in live runs (Xero, Klaviyo, Jobber, Hacker News). **Researching a new app is off there**, because it needs a paid API key. It works locally with a Claude sign-in and no key: follow [Run it](#run-it).
 
 ## Run it
 
@@ -31,7 +33,7 @@ npm run toolkits              # refresh Composio's list of 1,089 OAuth toolkits
 ## What to try
 
 1. Compare **GitHub** (no approval), **QuickBooks** (questionnaire before any live company), **LinkedIn** (depends on the product), **Gmail** (review and yearly security assessment) and **Slack** (selling requires Marketplace approval).
-2. Type an app that is not there. Expect about three minutes.
+2. Running locally, type an app that is not there. Expect about three minutes.
 3. On a guide, use **Copy brief for your agent** and paste it into a coding agent. It gets the steps it can do and stops at the ones that need you.
 
 ## Key decisions
@@ -50,7 +52,7 @@ More in [docs/architecture.md](docs/architecture.md). What was tested, corrected
 - A confirmed quote proves the page says it, not that the agent understood it or that the provider still behaves that way. The five library guides had a separate fact-check. Live guides did not.
 - Some provider pages need JavaScript or block automated requests. Those facts are labelled as unreadable.
 - Work estimates are judgement.
-- The Anthropic API engine and Redis storage are type-checked but have not been run, because no keys were available. The live runs used the CLI engine.
+- The Anthropic API engine and Redis storage are type-checked but have not been run, because no keys were available. The live runs used the CLI engine on a laptop. The public site runs without either.
 - Live guides are public to anyone with the link and are listed on the home page.
 
 ## Deploy
@@ -58,8 +60,8 @@ More in [docs/architecture.md](docs/architecture.md). What was tested, corrected
 On Vercel:
 
 1. Import the repository.
-2. Add `ANTHROPIC_API_KEY`.
+2. To research new apps on the site, add `ANTHROPIC_API_KEY`. Skip this and step 3 to publish the existing guides only.
 3. Add an Upstash Redis store from the Vercel marketplace. Without it, live guides disappear when the server restarts.
-4. Deploy, then research one app to confirm the API engine works.
+4. Deploy. If you added a key, research one app to confirm the API engine works.
 
 Each function run is capped at 300 seconds, so the agent gets 240 and skips the repair pass if time is short. Any Node host works too: `npm run build && npm start`, with `DATA_DIR` on a persistent disk. Limits for new guides are 6 an hour per visitor and 40 a day in total. Change them in `.env`.
